@@ -135,14 +135,19 @@ over IR. Those keys no longer reach Android.
 1. Install the APK from [Releases](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest)
    (`adb install tv-ir-control.apk`) and open **TV IR Control**. The remote
    must be paired (on 18.1 you need fix 1 so that it stays paired).
-2. Pick your TV brand on the left.
-3. Point the remote at the TV and press **Test Vol +**. The remote sends that
-   one code; nothing is saved.
-4. If the TV volume goes up, press **It works: save to the remote**. If not,
-   press **Next** and test again. **Test Power** turns the TV off, if the code
-   is the right one.
+2. The home screen shows the **TV profile on the remote** and three choices:
+   - **Guided setup (recommended)**: pick the brand, then point the remote at
+     the TV. For each code the app sends Vol +, Vol −, Mute and Power one at a
+     time and asks whether the TV reacted. A "no" moves to the next code; when
+     every key works it saves the code to the remote.
+   - **Manual setup**: browse the codes of a brand, test Vol +, Vol − and
+     Power yourself and save the one you want.
+   - **Clear the TV profile**: Power, volume and mute stop controlling the TV
+     and go back to the Fire TV. The remote stays paired with the Fire TV.
+3. **Log** (top right) opens the live log of what the app sends to the
+   remote and what it answers.
 
-To change TV, save another code: the new table replaces the old one.
+Testing never changes the remote; only saving and clearing do.
 
 #### Database
 
@@ -175,7 +180,11 @@ The remote's keymap service has three characteristics: `CONTROL` (`…1502`),
   `CONTROL ← 01 <uuid> 00` to make it the active table.
 - **Test**: the same announcement with a random uuid, one row on `BLAST`,
   `CONTROL ← 05`, then read `BLAST` until it returns `02`.
-- Reading `CONTROL` returns `81 <uuid>` for the active table (`00` if none).
+- Reading `CONTROL` returns `8n` followed by the uuids of the `n` tables the
+  remote keeps, the active one first (`00` if none).
+- **Clear**: the remote refuses a table with no rows (status `03`), so the app
+  saves and activates a table with one placeholder row on scan id 0, which no
+  key uses. Keys without a row stay normal Bluetooth keys.
 
 The protocol was worked out by
 [ftv-ir-manager](https://github.com/NullString1/ftv-ir-manager) by NullString1:
@@ -334,14 +343,19 @@ Muto alla TV. Quei tasti non arrivano più ad Android.
 1. Installa l'APK dalle [Release](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest)
    (`adb install tv-ir-control.apk`) e apri **TV IR Control**. Il telecomando
    deve essere associato (sulla 18.1 serve il fix 1 perché resti associato).
-2. Scegli a sinistra la marca della TV.
-3. Punta il telecomando verso la TV e premi **Prova Vol +**. Il telecomando
-   invia solo quel codice; non viene salvato nulla.
-4. Se il volume della TV sale, premi **Funziona: salva sul telecomando**.
-   Altrimenti premi **Successivo** e riprova. **Prova Power** spegne la TV, se
-   il codice è quello giusto.
+2. La home mostra il **profilo TV sul telecomando** e tre scelte:
+   - **Setup guidato (consigliato)**: scegli la marca e punta il telecomando
+     verso la TV. Per ogni codice l'app invia Vol +, Vol −, Muto e Power uno
+     alla volta e chiede se la TV ha reagito. Un "no" passa al codice
+     successivo; quando tutti i tasti funzionano salva il codice sul telecomando.
+   - **Setup manuale**: sfoglia i codici di una marca, prova da solo Vol +,
+     Vol − e Power e salva quello che vuoi.
+   - **Pulisci profilo TV**: Power, volume e muto smettono di comandare la TV
+     e tornano alla Fire TV. Il telecomando resta associato alla Fire TV.
+3. **Log** (in alto a destra) apre il log in tempo reale di cosa l'app manda
+   al telecomando e di cosa risponde.
 
-Per cambiare TV salva un altro codice: la nuova tabella sostituisce la vecchia.
+Le prove non modificano mai il telecomando; solo il salvataggio e la pulizia.
 
 #### Database
 
@@ -375,8 +389,12 @@ Il servizio keymap del telecomando ha tre caratteristiche: `CONTROL`
   poi `CONTROL ← 01 <uuid> 00` per renderla la tabella attiva.
 - **Prova**: lo stesso annuncio con un uuid casuale, una riga su `BLAST`,
   `CONTROL ← 05`, poi letture di `BLAST` finché risponde `02`.
-- Leggere `CONTROL` restituisce `81 <uuid>` per la tabella attiva (`00` se
-  non ce n'è).
+- Leggere `CONTROL` restituisce `8n` seguito dagli uuid delle `n` tabelle che
+  il telecomando conserva, prima quella attiva (`00` se non ce ne sono).
+- **Pulizia**: il telecomando rifiuta una tabella senza righe (stato `03`),
+  quindi l'app salva e attiva una tabella con una sola riga segnaposto sullo
+  scan id 0, che nessun tasto usa. I tasti senza riga restano normali tasti
+  Bluetooth.
 
 Il protocollo l'ha ricostruito
 [ftv-ir-manager](https://github.com/NullString1/ftv-ir-manager) di

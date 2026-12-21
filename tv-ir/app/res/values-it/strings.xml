@@ -1,20 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TV IR Control</string>
+    <string name="log">Log</string>
+    <string name="log_hide">Chiudi log</string>
+    <string name="log_title">Log in tempo reale</string>
+    <string name="home">Home</string>
+    <string name="back">◀ Indietro</string>
+
+    <string name="on_remote">Profilo TV sul telecomando</string>
+    <string name="prof_unknown_yet">lettura…</string>
+    <string name="prof_none">Nessun profilo TV: Power, volume e muto comandano la Fire TV</string>
+    <string name="prof_other">Un profilo scritto da un\'altra app</string>
+    <string name="prof_saved">%1$s</string>
+    <string name="guided">Setup guidato (consigliato)</string>
+    <string name="guided_sub">Scegli la marca, l\'app prova ogni tasto e tu dici se la TV ha reagito.</string>
+    <string name="manual">Setup manuale</string>
+    <string name="manual_sub">Sfoglia i codici da solo e salva quello che vuoi.</string>
+    <string name="clear">Pulisci profilo TV</string>
+    <string name="clear_sub">Toglie i codici della TV dal telecomando. Il telecomando resta associato alla Fire TV.</string>
+    <string name="clear_q">Togliere il profilo TV dal telecomando?</string>
+    <string name="clear_msg">Power, volume e muto smetteranno di comandare la TV. Il telecomando resta associato alla Fire TV.</string>
+    <string name="clear_yes">Togli</string>
+    <string name="cancel">Annulla</string>
+    <string name="cleared">Profilo TV tolto.</string>
+
     <string name="brands">Marca TV</string>
     <string name="pick_brand">Scegli la marca della TV a sinistra.</string>
+    <string name="g_pick">Setup guidato · passo 1: scegli la marca della TV. Poi punta il telecomando verso la TV.</string>
     <string name="profile_n">Codice %1$d di %2$d</string>
     <string name="prev">◀ Precedente</string>
     <string name="next">Successivo ▶</string>
     <string name="test_up">Prova Vol +</string>
     <string name="test_down">Prova Vol −</string>
     <string name="test_power">Prova Power</string>
+    <string name="test_mute">Prova Muto</string>
     <string name="write">Funziona: salva sul telecomando</string>
     <string name="hint">Premi “Prova Vol +” puntando il telecomando verso la TV. Se il volume della TV sale, premi “Funziona”. Se non succede nulla, prova il codice successivo. La prova non modifica il telecomando.</string>
     <string name="keys">Tasti: %1$s</string>
-    <string name="active">Sul telecomando: %1$s</string>
-    <string name="active_none">Sul telecomando: nessun codice TV</string>
-    <string name="active_other">Sul telecomando: una tabella di un\'altra app</string>
+
+    <string name="g_step">Codice %1$d di %2$d · tasto %3$d di %4$d</string>
+    <string name="g_sending">Invio… tieni il telecomando puntato verso la TV.</string>
+    <string name="q_up">Il volume della TV è salito?</string>
+    <string name="q_down">Il volume della TV è sceso?</string>
+    <string name="q_mute">L\'audio della TV si è disattivato? (verrà riattivato)</string>
+    <string name="q_power">La TV si è spenta (o accesa)?</string>
+    <string name="yes">Sì</string>
+    <string name="no">No, codice successivo</string>
+    <string name="again">Invia di nuovo</string>
+    <string name="g_saving">Tutti i tasti funzionano. Salvo sul telecomando…</string>
+    <string name="g_done">Fatto! Il telecomando ora comanda la tua TV (%1$s). Se la TV è spenta, accendila con il tasto Power del telecomando.</string>
+    <string name="g_none">Nessuno dei codici %1$s ha funzionato. Prova un\'altra marca o il setup manuale.</string>
+    <string name="other_brand">Altra marca</string>
+
     <string name="db">Database: %1$d codici, %2$s (%3$s)</string>
     <string name="db_builtin">integrato</string>
     <string name="db_updated">aggiornato</string>

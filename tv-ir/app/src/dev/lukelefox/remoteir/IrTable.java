@@ -100,6 +100,33 @@ public final class IrTable {
         }
     }
 
+    /**
+     * Table with a single placeholder row on scan id 0, which no key uses: the remote
+     * refuses a table with no rows, and keys without a row stay normal Bluetooth keys.
+     */
+    public static byte[] neutralTable() {
+        byte[] h = "f[38000]c[33]l[2][0]r[0]d[0]t[0]".getBytes(StandardCharsets.US_ASCII);
+        int len = h.length + 1 + 4;
+        ByteBuffer a = ByteBuffer.allocate(4 + len).order(ByteOrder.LITTLE_ENDIAN);
+        a.put((byte) 3).put((byte) 0).putShort((short) len).put(h).put((byte) 0).putShort((short) 1).putShort((short) 1);
+        ByteBuffer r = ByteBuffer.allocate(4 + a.capacity()).order(ByteOrder.LITTLE_ENDIAN);
+        r.put((byte) 0).put((byte) 1).putShort((short) a.capacity()).put(a.array());
+        return withCount(1, r.array());
+    }
+
+    private static byte[] withCount(int n, byte[] rows) {
+        try {
+            ByteArrayOutputStream t = new ByteArrayOutputStream();
+            t.write(n);
+            t.write(rows);
+            byte[] body = t.toByteArray();
+            t.write(MessageDigest.getInstance("SHA-256").digest(body));
+            return t.toByteArray();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** CONTROL command that announces a table (op 0x02) or a blast of {@code len} bytes. */
     public static byte[] announce(UUID id, int len) {
         ByteBuffer b = ByteBuffer.allocate(22).order(ByteOrder.LITTLE_ENDIAN);

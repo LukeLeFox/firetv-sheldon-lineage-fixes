@@ -1,6 +1,7 @@
 package dev.lukelefox.remoteir;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -8,15 +9,19 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
-import android.util.Log;
+import android.text.SpannableString;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -24,44 +29,66 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * One screen, D-pad friendly: brands on the left, the current code on the right.
+ * Screens: home, guided setup (brand, then key-by-key test), manual setup.
+ * The live log opens on request from the header.
  *
- * Also scriptable over adb (used for testing):
- *   am start -n dev.lukelefox.remoteir/.MainActivity --es brand LG --ei index 0 --es action test|write|inventory
+ * Scriptable over adb (used for testing):
+ *   am start -n dev.lukelefox.remoteir/.MainActivity --es action ACTION [--es brand LG --ei index 0]
+ *   ACTION = test | write | inventory | clear | guided | yes | no | manual | home | log
  */
 public class MainActivity extends Activity implements Remote.Listener {
 
     private static final int BG = 0xFF101418, PANEL = 0xFF1A2027, ACCENT = 0xFFF0A030,
             TEXT = 0xFFE8ECF0, DIM = 0xFF9AA5B1, OK = 0xFF6BD18A, BAD = 0xFFF07A7A;
 
+    private static final int HOME = 0, MANUAL = 1, G_BRAND = 2, G_TEST = 3, G_END = 4;
+    private static final IrTable.Key[] GUIDED_ORDER = {
+            IrTable.Key.VOLUME_UP, IrTable.Key.VOLUME_DOWN, IrTable.Key.MUTE, IrTable.Key.POWER};
+
     private Catalog catalog;
     private Remote remote;
+    private SharedPreferences prefs;
+    private int screen = HOME;
     private Catalog.Brand brand;
     private int index;
     private UUID activeId;
     private boolean remoteKnown;
     private Intent pendingIntent;
+    private Runnable afterJob;
 
+    // guided state
+    private final List<IrTable.Key> gKeys = new ArrayList<>();
+    private int gStep;
+    private boolean gWaiting, gSaving, gPendingSend;
+
+    // views shared by all screens
+    private FrameLayout body;
+    private TextView status, logText;
+    private ScrollView logScroll;
+    private View logPanel;
+    private Button logButton;
+
+    // views of the current screen (null when not shown)
+    private TextView activeName, result, title, keys, dbInfo, question;
     private ListView brandList;
-    private TextView status, title, keys, hint, result, active, dbInfo;
-    private Button prev, next, testUp, testDown, testPower, write, update;
+    private Button prev, next, testUp, testDown, testPower, write, update, clear, yes, no, again;
 
     // ---------------------------------------------------------------- set up
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        buildUi();
+        prefs = getSharedPreferences("remoteir", MODE_PRIVATE);
         try {
             catalog = Catalog.load(this);
+            AppLog.i("catalog: " + catalog.count + " codes, " + catalog.generated
+                    + (catalog.fromUpdate ? " (updated)" : " (built in)"));
         } catch (Exception e) {
-            Log.e(Remote.TAG, "catalog", e);
-            result(getString(R.string.failed, e.getMessage()), BAD);
+            AppLog.e("catalog: " + e);
         }
-        showCatalog();
-        SharedPreferences sp = getPreferences(MODE_PRIVATE);
-        selectBrand(sp.getString("brand", null), sp.getInt("index", 0), false);
         remote = new Remote(this, this);
+        buildFrame();
+        showHome();
         pendingIntent = getIntent();
     }
 
@@ -85,68 +112,337 @@ public class MainActivity extends Activity implements Remote.Listener {
         onRemoteState(Remote.STATE_IDLE, "stopped");
     }
 
+    @Override
+    protected void onDestroy() {
+        AppLog.setSink(null);
+        super.onDestroy();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (logPanel.getVisibility() == View.VISIBLE) toggleLog();
+        else if (screen == G_TEST) showGuidedBrands();
+        else if (screen != HOME) showHome();
+        else super.onBackPressed();
+    }
+
     private void runIntent() {
         Intent i = pendingIntent;
-        if (i == null || i.getStringExtra("action") == null || !remote.isReady()) return;
+        if (i == null || i.getStringExtra("action") == null) return;
+        String a = i.getStringExtra("action");
+        boolean uiOnly = "manual".equals(a) || "home".equals(a) || "log".equals(a)
+                || ("guided".equals(a) && i.getStringExtra("brand") == null);
+        if (!uiOnly && !remote.isReady()) return;
         pendingIntent = null;
         if (i.getStringExtra("brand") != null) {
-            selectBrand(i.getStringExtra("brand"), i.getIntExtra("index", 0), false);
+            selectBrand(i.getStringExtra("brand"), i.getIntExtra("index", 0));
         }
-        String a = i.getStringExtra("action");
-        Log.i(Remote.TAG, "adb action " + a + " on " + label());
-        if ("test".equals(a)) test(IrTable.Key.VOLUME_UP);
-        else if ("write".equals(a)) write();
-        else if ("inventory".equals(a)) remote.readInventory();
-    }
-
-    // ------------------------------------------------------------- behaviour
-
-    private void showCatalog() {
-        List<Catalog.Brand> items = catalog != null ? catalog.brands : new ArrayList<>();
-        brandList.setAdapter(new ArrayAdapter<Catalog.Brand>(this, android.R.layout.simple_list_item_1, items) {
-            @Override
-            public View getView(int pos, View v, ViewGroup parent) {
-                TextView t = (TextView) super.getView(pos, v, parent);
-                t.setTextColor(TEXT);
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-                return t;
-            }
-        });
-        if (catalog != null) {
-            dbInfo.setText(getString(R.string.db, catalog.count,
-                    getString(catalog.fromUpdate ? R.string.db_updated : R.string.db_builtin),
-                    catalog.generated.replace('T', ' '))
-                    + "\nFlipper-IRDB (CC0) · thanks to ftv-ir-manager");
+        AppLog.i("adb action " + a);
+        switch (a) {
+            case "test": test(IrTable.Key.VOLUME_UP); break;
+            case "write": writeProfile(); break;
+            case "inventory": remote.readInventory(); break;
+            case "clear": remote.clear(); break;
+            case "guided": if (brand != null) startGuided(brand, index); else showGuidedBrands(); break;
+            case "yes": answer(true); break;
+            case "no": answer(false); break;
+            case "manual": showManual(); break;
+            case "home": showHome(); break;
+            case "log": toggleLog(); break;
+            default: break;
         }
     }
 
-    private void selectBrand(String name, int idx, boolean focusTest) {
-        brand = null;
-        if (catalog != null && name != null) {
-            for (int i = 0; i < catalog.brands.size(); i++) {
-                Catalog.Brand b = catalog.brands.get(i);
-                if (b.name.equalsIgnoreCase(name)) {
-                    brand = b;
-                    brandList.setSelection(i);
-                    brandList.setItemChecked(i, true);
-                }
-            }
+    // ------------------------------------------------------------------ home
+
+    private void showHome() {
+        newScreen(HOME);
+        LinearLayout col = column();
+
+        TextView lab = text(14, ACCENT);
+        lab.setText(R.string.on_remote);
+        col.addView(lab);
+        activeName = text(24, TEXT);
+        activeName.setTypeface(Typeface.DEFAULT_BOLD);
+        col.addView(activeName);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, dp(20), 0, 0);
+        Button g = bigButton(R.string.guided, R.string.guided_sub, v -> showGuidedBrands(), true);
+        Button m = bigButton(R.string.manual, R.string.manual_sub, v -> showManual(), false);
+        clear = bigButton(R.string.clear, R.string.clear_sub, v -> confirmClear(), false);
+        for (Button x : new Button[]{g, m, clear}) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+            p.setMargins(0, 0, dp(16), 0);
+            row.addView(x, p);
         }
-        index = brand == null ? 0 : Math.max(0, Math.min(idx, brand.profiles.size() - 1));
-        showProfile();
-        if (focusTest && brand != null) (testUp.isEnabled() ? testUp : testPower).requestFocus();
+        col.addView(row);
+
+        result = text(17, OK);
+        result.setPadding(0, dp(16), 0, 0);
+        col.addView(result);
+
+        col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setGravity(Gravity.CENTER_VERTICAL);
+        update = button(R.string.update_db, v -> updateDb(), false);
+        row2.addView(update, margins());
+        dbInfo = text(13, DIM);
+        row2.addView(dbInfo);
+        col.addView(row2);
+
+        setBody(col);
+        showActive();
+        showDbInfo();
+        g.requestFocus();
     }
 
-    private Catalog.Profile profile() {
-        return brand == null ? null : brand.profiles.get(index);
+    private void confirmClear() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.clear_q)
+                .setMessage(R.string.clear_msg)
+                .setPositiveButton(R.string.clear_yes, (d, w) -> {
+                    result("", DIM);
+                    remote.clear();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
-    private String label() {
+    private void showActive() {
+        if (activeName == null) return;
+        if (!remoteKnown) {
+            activeName.setText(R.string.prof_unknown_yet);
+            activeName.setTextColor(DIM);
+            return;
+        }
+        activeName.setTextColor(TEXT);
+        String saved = activeId != null ? prefs.getString("name_" + activeId, null) : null;
+        Catalog.Profile a = catalog != null ? catalog.find(activeId) : null;
+        if (activeId == null || Remote.EMPTY_TABLE.equals(activeId)) {
+            activeName.setText(R.string.prof_none);
+            activeName.setTextColor(DIM);
+        } else if (a != null) {
+            activeName.setText(label(a));
+        } else if (saved != null) {
+            activeName.setText(saved);
+        } else {
+            activeName.setText(R.string.prof_other);
+        }
+    }
+
+    private static String label(Catalog.Profile p) {
+        return p.brand + " · " + p.model + "   (" + p.protocols + ")";
+    }
+
+    private void showDbInfo() {
+        if (dbInfo == null || catalog == null) return;
+        dbInfo.setText(getString(R.string.db, catalog.count,
+                getString(catalog.fromUpdate ? R.string.db_updated : R.string.db_builtin),
+                catalog.generated.replace('T', ' '))
+                + "\nFlipper-IRDB (CC0) · thanks to ftv-ir-manager");
+    }
+
+    // ---------------------------------------------------------- guided setup
+
+    private void showGuidedBrands() {
+        newScreen(G_BRAND);
+        LinearLayout col = column();
+        TextView h = text(17, TEXT);
+        h.setText(R.string.g_pick);
+        col.addView(h);
+        LinearLayout panel = brandPanel(pos -> startGuided(catalog.brands.get(pos), 0));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(420), 0, 1);
+        lp.setMargins(0, dp(12), 0, dp(12));
+        col.addView(panel, lp);
+        col.addView(button(R.string.back, v -> showHome(), false), margins());
+        setBody(col);
+        markBrand();
+        brandList.requestFocus();
+    }
+
+    private void startGuided(Catalog.Brand b, int idx) {
+        brand = b;
+        index = Math.max(0, Math.min(idx, b.profiles.size() - 1));
+        newScreen(G_TEST);
+        LinearLayout col = column();
+        title = text(22, TEXT);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        col.addView(title);
+        keys = text(15, DIM);
+        col.addView(keys);
+        question = text(26, TEXT);
+        question.setPadding(0, dp(24), 0, dp(16));
+        col.addView(question);
+        LinearLayout row = new LinearLayout(this);
+        yes = button(R.string.yes, v -> answer(true), true);
+        no = button(R.string.no, v -> answer(false), false);
+        again = button(R.string.again, v -> sendStep(), false);
+        for (Button x : new Button[]{yes, no, again}) row.addView(x, margins());
+        col.addView(row);
+        result = text(16, OK);
+        col.addView(result);
+        col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
+        col.addView(button(R.string.back, v -> showGuidedBrands(), false), margins());
+        setBody(col);
+        startCode();
+    }
+
+    private void startCode() {
         Catalog.Profile p = profile();
-        return p == null ? "-" : p.brand + " / " + p.model;
+        gKeys.clear();
+        for (IrTable.Key k : GUIDED_ORDER) if (p.has(k)) gKeys.add(k);
+        gStep = 0;
+        gSaving = false;
+        title.setText(label(p));
+        AppLog.i("guided: " + p.brand + " / " + p.model + " keys " + gKeys);
+        sendStep();
+    }
+
+    private void sendStep() {
+        if (screen != G_TEST || gSaving) return;
+        gPendingSend = !remote.isReady();
+        if (gPendingSend) return; // sent when the remote is ready
+        IrTable.Key k = gKeys.get(gStep);
+        keys.setText(getString(R.string.g_step, index + 1, brand.profiles.size(), gStep + 1, gKeys.size()));
+        question.setText(R.string.g_sending);
+        result("", DIM);
+        setWaiting(false);
+        afterJob = () -> {
+            question.setText(questionFor(k));
+            setWaiting(true);
+            yes.requestFocus();
+        };
+        remote.blast(profile().signal(k));
+    }
+
+    private static int questionFor(IrTable.Key k) {
+        switch (k) {
+            case VOLUME_UP: return R.string.q_up;
+            case VOLUME_DOWN: return R.string.q_down;
+            case MUTE: return R.string.q_mute;
+            default: return R.string.q_power;
+        }
+    }
+
+    /** true while the app waits for the user's yes/no. */
+    private void setWaiting(boolean w) {
+        gWaiting = w;
+        if (yes == null) return;
+        yes.setEnabled(w);
+        no.setEnabled(w);
+        again.setEnabled(w);
+    }
+
+    private void answer(boolean worked) {
+        if (screen != G_TEST || !gWaiting) return;
+        setWaiting(false);
+        IrTable.Key k = gKeys.get(gStep);
+        AppLog.i("guided: " + k.id + " -> " + (worked ? "yes" : "no"));
+        if (!worked) {
+            if (index + 1 < brand.profiles.size()) {
+                index++;
+                startCode();
+            } else {
+                showGuidedEnd(false);
+            }
+            return;
+        }
+        Runnable nextStep = () -> {
+            gStep++;
+            if (gStep < gKeys.size()) {
+                sendStep();
+            } else {
+                gSaving = true;
+                question.setText(R.string.g_saving);
+                afterJob = () -> showGuidedEnd(true);
+                writeProfile();
+            }
+        };
+        if (k == IrTable.Key.MUTE) {
+            // the sound is now off: send Mute again to turn it back on
+            afterJob = nextStep;
+            remote.blast(profile().signal(IrTable.Key.MUTE));
+        } else {
+            nextStep.run();
+        }
+    }
+
+    private void showGuidedEnd(boolean ok) {
+        Catalog.Profile p = profile();
+        newScreen(G_END);
+        LinearLayout col = column();
+        TextView t = text(24, ok ? OK : TEXT);
+        t.setPadding(0, dp(24), 0, dp(24));
+        t.setText(ok ? getString(R.string.g_done, p.brand + " · " + p.model)
+                : getString(R.string.g_none, brand.name));
+        col.addView(t);
+        LinearLayout row = new LinearLayout(this);
+        Button h = button(R.string.home, v -> showHome(), true);
+        row.addView(h, margins());
+        if (!ok) {
+            row.addView(button(R.string.other_brand, v -> showGuidedBrands(), false), margins());
+            row.addView(button(R.string.manual, v -> showManual(), false), margins());
+        }
+        col.addView(row);
+        setBody(col);
+        h.requestFocus();
+    }
+
+    // ---------------------------------------------------------- manual setup
+
+    private void showManual() {
+        newScreen(MANUAL);
+        LinearLayout cols = new LinearLayout(this);
+        cols.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout left = brandPanel(pos -> {
+            selectBrand(catalog.brands.get(pos).name, 0);
+            (testUp.isEnabled() ? testUp : testPower).requestFocus();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+        lp.setMargins(0, 0, dp(24), 0);
+        cols.addView(left, lp);
+
+        LinearLayout right = column();
+        cols.addView(right, new LinearLayout.LayoutParams(0, -1, 2));
+        title = text(22, TEXT);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        right.addView(title);
+        keys = text(15, DIM);
+        right.addView(keys);
+
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setPadding(0, dp(12), 0, 0);
+        prev = button(R.string.prev, v -> { index--; showProfile(); }, false);
+        next = button(R.string.next, v -> { index++; showProfile(); }, false);
+        row1.addView(prev, margins());
+        row1.addView(next, margins());
+        right.addView(row1);
+        LinearLayout row2 = new LinearLayout(this);
+        testUp = button(R.string.test_up, v -> test(IrTable.Key.VOLUME_UP), false);
+        testDown = button(R.string.test_down, v -> test(IrTable.Key.VOLUME_DOWN), false);
+        testPower = button(R.string.test_power, v -> test(IrTable.Key.POWER), false);
+        for (Button x : new Button[]{testUp, testDown, testPower}) row2.addView(x, margins());
+        right.addView(row2);
+        write = button(R.string.write, v -> writeProfile(), true);
+        right.addView(write, margins());
+        result = text(17, OK);
+        right.addView(result);
+        TextView hint = text(14, DIM);
+        hint.setText(R.string.hint);
+        right.addView(hint);
+        right.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
+        right.addView(button(R.string.back, v -> showHome(), false), margins());
+
+        setBody(cols);
+        markBrand();
+        showProfile();
+        brandList.requestFocus();
     }
 
     private void showProfile() {
+        if (screen != MANUAL) return;
         Catalog.Profile p = profile();
         if (p == null) {
             title.setText(R.string.pick_brand);
@@ -159,33 +455,47 @@ public class MainActivity extends Activity implements Remote.Listener {
             }
             keys.setText(getString(R.string.profile_n, index + 1, brand.profiles.size())
                     + "   ·   " + p.protocols + "\n" + getString(R.string.keys, k.toString().trim()));
-            getPreferences(MODE_PRIVATE).edit().putString("brand", brand.name).putInt("index", index).apply();
         }
-        showActive();
         refreshButtons();
     }
 
-    private void showActive() {
-        if (!remoteKnown) {
-            active.setText("");
-            return;
+    // ----------------------------------------------------------- shared logic
+
+    private void selectBrand(String name, int idx) {
+        brand = null;
+        if (catalog != null && name != null) {
+            for (Catalog.Brand b : catalog.brands) if (b.name.equalsIgnoreCase(name)) brand = b;
         }
-        Catalog.Profile a = catalog != null ? catalog.find(activeId) : null;
-        if (activeId == null) active.setText(R.string.active_none);
-        else if (a == null) active.setText(R.string.active_other);
-        else active.setText(getString(R.string.active, a.brand + " / " + a.model));
+        index = brand == null ? 0 : Math.max(0, Math.min(idx, brand.profiles.size() - 1));
+        markBrand();
+        showProfile();
+    }
+
+    private void markBrand() {
+        if (brandList == null || catalog == null || brand == null) return;
+        int i = catalog.brands.indexOf(brand);
+        if (i >= 0) {
+            brandList.setSelection(i);
+            brandList.setItemChecked(i, true);
+        }
+    }
+
+    private Catalog.Profile profile() {
+        return brand == null ? null : brand.profiles.get(index);
     }
 
     private void refreshButtons() {
-        Catalog.Profile p = profile();
-        boolean r = remote != null && remote.isReady();
-        prev.setEnabled(p != null && index > 0);
-        next.setEnabled(p != null && index < brand.profiles.size() - 1);
-        testUp.setEnabled(r && p != null && p.has(IrTable.Key.VOLUME_UP));
-        testDown.setEnabled(r && p != null && p.has(IrTable.Key.VOLUME_DOWN));
-        testPower.setEnabled(r && p != null && p.has(IrTable.Key.POWER));
-        write.setEnabled(r && p != null);
-        update.setEnabled(true);
+        boolean r = remote.isReady();
+        if (clear != null) clear.setEnabled(r);
+        if (screen == MANUAL && prev != null) {
+            Catalog.Profile p = profile();
+            prev.setEnabled(p != null && index > 0);
+            next.setEnabled(p != null && index < brand.profiles.size() - 1);
+            testUp.setEnabled(r && p != null && p.has(IrTable.Key.VOLUME_UP));
+            testDown.setEnabled(r && p != null && p.has(IrTable.Key.VOLUME_DOWN));
+            testPower.setEnabled(r && p != null && p.has(IrTable.Key.POWER));
+            write.setEnabled(r && p != null);
+        }
     }
 
     private void test(IrTable.Key k) {
@@ -195,38 +505,44 @@ public class MainActivity extends Activity implements Remote.Listener {
         remote.blast(p.signal(k));
     }
 
-    private void write() {
+    private void writeProfile() {
         Catalog.Profile p = profile();
         if (p == null) return;
         result("", DIM);
+        prefs.edit().putString("name_" + p.id(), label(p)).apply();
         remote.push(p.id(), p.table());
     }
 
     private void updateDb() {
         update.setEnabled(false);
         result(getString(R.string.updating), DIM);
+        AppLog.i("update: " + Catalog.UPDATE_URL);
         new Thread(() -> {
             try {
                 Catalog c = Catalog.update(this);
+                AppLog.i("update: " + c.count + " codes, " + c.generated + ", Flipper-IRDB " + c.commit);
                 runOnUiThread(() -> {
                     String keep = brand != null ? brand.name : null;
                     catalog = c;
-                    showCatalog();
-                    selectBrand(keep, index, false);
+                    selectBrand(keep, index);
+                    showDbInfo();
+                    showActive();
+                    if (update != null) update.setEnabled(true);
                     result(getString(R.string.update_ok, c.count), OK);
                 });
             } catch (Exception e) {
-                Log.e(Remote.TAG, "update", e);
+                AppLog.e("update: " + e);
                 String why = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
                 runOnUiThread(() -> {
+                    if (update != null) update.setEnabled(true);
                     result(getString(R.string.update_fail, why), BAD);
-                    refreshButtons();
                 });
             }
         }, "db-update").start();
     }
 
     private void result(String s, int color) {
+        if (result == null) return;
         result.setText(s);
         result.setTextColor(color);
     }
@@ -235,7 +551,6 @@ public class MainActivity extends Activity implements Remote.Listener {
 
     @Override
     public void onRemoteState(int state, String detail) {
-        Log.i(Remote.TAG, "state " + state + " " + detail);
         switch (state) {
             case Remote.STATE_CONNECTING: status.setText(R.string.st_connecting); break;
             case Remote.STATE_READY: status.setText(getString(R.string.st_ready, detail)); break;
@@ -247,24 +562,47 @@ public class MainActivity extends Activity implements Remote.Listener {
         status.setTextColor(state == Remote.STATE_READY ? OK
                 : state == Remote.STATE_NO_REMOTE || state == Remote.STATE_BT_OFF ? BAD : DIM);
         refreshButtons();
-        if (state == Remote.STATE_READY) runIntent();
+        if (state == Remote.STATE_READY) {
+            runIntent();
+            // guided test waiting for the connection (e.g. after a reconnect)
+            if (screen == G_TEST && gPendingSend) sendStep();
+        }
     }
 
     @Override
     public void onActiveTable(UUID id) {
         activeId = id;
         remoteKnown = true;
-        Log.i(Remote.TAG, "active table " + id);
+        Catalog.Profile p = catalog != null ? catalog.find(id) : null;
+        AppLog.i("active table " + id + (p != null ? " = " + p.brand + " / " + p.model
+                : Remote.EMPTY_TABLE.equals(id) ? " = empty" : ""));
         showActive();
     }
 
     @Override
     public void onJobDone(boolean ok, String what) {
-        Log.i(Remote.TAG, "RESULT " + (ok ? "OK " : "FAIL ") + what + " [" + label() + "]");
+        Runnable after = afterJob;
+        afterJob = null;
         if (what.startsWith("inventory")) return;
-        if (!ok) result(getString(R.string.failed, what), BAD);
-        else if (what.startsWith("blast")) result(getString(R.string.sent), OK);
-        else result(getString(R.string.saved), OK);
+        if (!ok) {
+            result(getString(R.string.failed, what), BAD);
+            if (screen == G_TEST) {
+                gSaving = false;
+                question.setText("");
+                again.setEnabled(true);
+                again.requestFocus();
+            }
+            return;
+        }
+        if (after != null) {
+            after.run();
+        } else if (what.startsWith("blast")) {
+            result(getString(R.string.sent), OK);
+        } else if (what.startsWith("clear")) {
+            result(getString(R.string.cleared), OK);
+        } else {
+            result(getString(R.string.saved), OK);
+        }
     }
 
     // -------------------------------------------------------------------- UI
@@ -294,9 +632,9 @@ public class MainActivity extends Activity implements Remote.Listener {
         b.setText(label);
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        b.setTextColor(primary ? 0xFF101418 : TEXT);
-        StateListDrawable s = new StateListDrawable();
+        b.setTextColor(primary ? BG : TEXT);
         int fill = primary ? ACCENT : 0xFF2A323C;
+        StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_focused}, shape(fill, Color.WHITE));
         s.addState(new int[]{-android.R.attr.state_enabled}, shape(0xFF20262D, 0));
         s.addState(new int[]{}, shape(fill, 0));
@@ -305,36 +643,40 @@ public class MainActivity extends Activity implements Remote.Listener {
         b.setMinHeight(0);
         b.setMinimumHeight(0);
         b.setOnClickListener(l);
-        b.setFocusable(true);
         return b;
     }
 
-    private LinearLayout.LayoutParams margins(int w, int h) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+    /** Tall button with a title and a description line. */
+    private Button bigButton(int label, int sub, View.OnClickListener l, boolean primary) {
+        Button b = button(label, l, primary);
+        String t = getString(label), s = getString(sub);
+        SpannableString sp = new SpannableString(t + "\n\n" + s);
+        sp.setSpan(new StyleSpan(Typeface.BOLD), 0, t.length(), 0);
+        sp.setSpan(new RelativeSizeSpan(1.3f), 0, t.length(), 0);
+        sp.setSpan(new RelativeSizeSpan(0.85f), t.length(), sp.length(), 0);
+        b.setText(sp);
+        b.setGravity(Gravity.START | Gravity.TOP);
+        b.setPadding(dp(20), dp(16), dp(20), dp(16));
+        b.setMinHeight(dp(150));
+        return b;
+    }
+
+    private LinearLayout.LayoutParams margins() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.setMargins(0, 0, dp(12), dp(12));
         return p;
     }
 
-    private void buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
-        root.setPadding(dp(48), dp(27), dp(48), dp(27));
+    private LinearLayout column() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
 
-        TextView head = text(26, TEXT);
-        head.setText(R.string.app_name);
-        head.setTypeface(Typeface.DEFAULT_BOLD);
-        root.addView(head);
-        status = text(15, DIM);
-        status.setText(R.string.st_idle);
-        root.addView(status);
+    private interface OnPick { void pick(int pos); }
 
-        LinearLayout cols = new LinearLayout(this);
-        cols.setOrientation(LinearLayout.HORIZONTAL);
-        root.addView(cols, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        LinearLayout left = new LinearLayout(this);
-        left.setOrientation(LinearLayout.VERTICAL);
+    private LinearLayout brandPanel(OnPick pick) {
+        LinearLayout left = column();
         left.setBackground(shape(PANEL, 0));
         left.setPadding(dp(12), dp(12), dp(12), dp(12));
         TextView lh = text(14, ACCENT);
@@ -343,60 +685,95 @@ public class MainActivity extends Activity implements Remote.Listener {
         brandList = new ListView(this);
         brandList.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
         brandList.setSelector(shape(0xFF3A4450, ACCENT));
-        brandList.setOnItemClickListener((a, v, pos, id) ->
-                selectBrand(catalog.brands.get(pos).name, 0, true));
+        List<Catalog.Brand> items = catalog != null ? catalog.brands : new ArrayList<>();
+        brandList.setAdapter(new ArrayAdapter<Catalog.Brand>(this, android.R.layout.simple_list_item_1, items) {
+            @Override
+            public View getView(int pos, View v, ViewGroup parent) {
+                TextView t = (TextView) super.getView(pos, v, parent);
+                t.setTextColor(TEXT);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+                return t;
+            }
+        });
+        brandList.setOnItemClickListener((a, v, pos, id) -> pick.pick(pos));
         left.addView(brandList, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-        lp.setMargins(0, dp(12), dp(24), 0);
-        cols.addView(left, lp);
+        return left;
+    }
 
-        LinearLayout right = new LinearLayout(this);
-        right.setOrientation(LinearLayout.VERTICAL);
-        right.setPadding(0, dp(12), 0, 0);
-        cols.addView(right, new LinearLayout.LayoutParams(0, -1, 2));
+    /** Called first by every screen builder: forgets the views of the old screen. */
+    private void newScreen(int s) {
+        screen = s;
+        afterJob = null;
+        gWaiting = gSaving = gPendingSend = false;
+        activeName = result = title = keys = dbInfo = question = null;
+        brandList = null;
+        prev = next = testUp = testDown = testPower = write = update = clear = yes = no = again = null;
+    }
 
-        title = text(22, TEXT);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        right.addView(title);
-        keys = text(15, DIM);
-        right.addView(keys);
+    private void setBody(View v) {
+        body.removeAllViews();
+        body.addView(v, new FrameLayout.LayoutParams(-1, -1));
+        refreshButtons();
+    }
 
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setPadding(0, dp(12), 0, 0);
-        prev = button(R.string.prev, v -> { index--; showProfile(); }, false);
-        testUp = button(R.string.test_up, v -> test(IrTable.Key.VOLUME_UP), false);
-        testDown = button(R.string.test_down, v -> test(IrTable.Key.VOLUME_DOWN), false);
-        testPower = button(R.string.test_power, v -> test(IrTable.Key.POWER), false);
-        next = button(R.string.next, v -> { index++; showProfile(); }, false);
-        for (Button x : new Button[]{prev, next}) row1.addView(x, margins(-2, -2));
-        right.addView(row1);
-        LinearLayout row1b = new LinearLayout(this);
-        for (Button x : new Button[]{testUp, testDown, testPower}) row1b.addView(x, margins(-2, -2));
-        right.addView(row1b);
+    private void buildFrame() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
 
-        write = button(R.string.write, v -> write(), true);
-        right.addView(write, margins(-2, -2));
+        LinearLayout main = column();
+        main.setPadding(dp(48), dp(27), dp(48), dp(27));
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout ht = column();
+        TextView head = text(26, TEXT);
+        head.setText(R.string.app_name);
+        head.setTypeface(Typeface.DEFAULT_BOLD);
+        ht.addView(head);
+        status = text(15, DIM);
+        status.setText(R.string.st_idle);
+        ht.addView(status);
+        header.addView(ht, new LinearLayout.LayoutParams(0, -2, 1));
+        logButton = button(R.string.log, v -> toggleLog(), false);
+        header.addView(logButton);
+        main.addView(header);
+        body = new FrameLayout(this);
+        body.setPadding(0, dp(12), 0, 0);
+        main.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(main, new FrameLayout.LayoutParams(-1, -1));
 
-        result = text(17, OK);
-        right.addView(result);
-        hint = text(14, DIM);
-        hint.setText(R.string.hint);
-        right.addView(hint);
-        active = text(15, TEXT);
-        active.setPadding(0, dp(12), 0, 0);
-        right.addView(active);
-
-        View spacer = new View(this);
-        right.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setGravity(Gravity.CENTER_VERTICAL);
-        update = button(R.string.update_db, v -> updateDb(), false);
-        row2.addView(update, margins(-2, -2));
-        dbInfo = text(13, DIM);
-        row2.addView(dbInfo);
-        right.addView(row2);
+        LinearLayout lp = column();
+        lp.setBackground(shape(0xF0080A0C, ACCENT));
+        lp.setPadding(dp(16), dp(12), dp(16), dp(12));
+        TextView lt = text(14, ACCENT);
+        lt.setText(R.string.log_title);
+        lp.addView(lt);
+        logScroll = new ScrollView(this);
+        logText = text(11, 0xFFC8D0D8);
+        logText.setTypeface(Typeface.MONOSPACE);
+        logScroll.addView(logText);
+        lp.addView(logScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(dp(560), -1, Gravity.END);
+        flp.setMargins(0, dp(100), dp(24), dp(24));
+        root.addView(lp, flp);
+        lp.setVisibility(View.GONE);
+        logPanel = lp;
 
         setContentView(root);
-        brandList.requestFocus();
+    }
+
+    private void toggleLog() {
+        boolean show = logPanel.getVisibility() != View.VISIBLE;
+        logPanel.setVisibility(show ? View.VISIBLE : View.GONE);
+        logButton.setText(show ? R.string.log_hide : R.string.log);
+        if (show) {
+            logText.setText(AppLog.all());
+            logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+            AppLog.setSink(line -> {
+                logText.append(line + "\n");
+                logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+            });
+        } else {
+            AppLog.setSink(null);
+        }
     }
 }

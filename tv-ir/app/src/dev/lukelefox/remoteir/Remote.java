@@ -10,7 +10,6 @@ import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -31,6 +30,8 @@ public final class Remote {
     static final UUID CONTROL = UUID.fromString("fe151502-5e8d-11e6-8b77-86f30ca893d3");
     static final UUID BLAST = UUID.fromString("fe151503-5e8d-11e6-8b77-86f30ca893d3");
     static final UUID VENDOR_SVC = UUID.fromString("cfbfa000-762c-4912-a043-20e3ecde0a2d");
+    /** Id of the empty table written by clear(): no IR keys. */
+    public static final UUID EMPTY_TABLE = IrTable.tableId("", "empty");
     static final UUID VENDOR_CMD = UUID.fromString("cfbfa004-762c-4912-a043-20e3ecde0a2d");
 
     public interface Listener {
@@ -66,7 +67,7 @@ public final class Remote {
     /** A GATT callback that never comes (the stack can drop a request) is retried twice. */
     private final Runnable timeout = () -> {
         if (current != null && retries++ < 2) {
-            Log.w(TAG, jobName + ": no answer, retry " + retries);
+            AppLog.w(jobName + ": no answer, retry " + retries);
             current.run();
         } else {
             fail("timeout");
@@ -124,7 +125,7 @@ public final class Remote {
     }
 
     private void dropAndTryNext(String why) {
-        Log.w(TAG, why);
+        AppLog.w(why);
         if (gatt != null) { gatt.close(); gatt = null; }
         ready = false;
         tryNext();
@@ -165,7 +166,7 @@ public final class Remote {
             main.post(() -> {
                 if (g != gatt) return;
                 if (status == BluetoothGatt.GATT_SUCCESS && mtu > 23) chunk = Math.min(200, mtu - 3);
-                Log.i(TAG, "mtu=" + mtu + " chunk=" + chunk);
+                AppLog.i("mtu=" + mtu + " chunk=" + chunk);
                 mtuKnown = true;
                 if (mtuAsked) discover(g);
             });
@@ -218,6 +219,7 @@ public final class Remote {
                     fail("read status " + status);
                     return;
                 }
+                AppLog.i("← " + label(c) + " = " + AppLog.hex(v, 80));
                 ReadHandler h = pendingRead;
                 pendingRead = null;
                 if (h != null) h.onRead(v);
@@ -235,6 +237,7 @@ public final class Remote {
     // ------------------------------------------------------------- step queue
 
     private void start(String name) {
+        AppLog.i("▶ " + name);
         busy = true;
         jobName = name;
         polls = 0;
@@ -247,12 +250,22 @@ public final class Remote {
         if (current != null) current.run();
     }
 
+    private static String label(BluetoothGattCharacteristic c) {
+        UUID u = c.getUuid();
+        if (MAPPING.equals(u)) return "MAPPING";
+        if (CONTROL.equals(u)) return "CONTROL";
+        if (BLAST.equals(u)) return "BLAST";
+        if (VENDOR_CMD.equals(u)) return "VENDOR";
+        return u.toString().substring(4, 8);
+    }
+
     private void armTimeout() {
         main.removeCallbacks(timeout);
         main.postDelayed(timeout, 3000);
     }
 
     private void finish(boolean ok, String msg) {
+        AppLog.i((ok ? "✔ " : "✘ ") + msg);
         main.removeCallbacks(timeout);
         current = null;
         steps.clear();
@@ -262,7 +275,7 @@ public final class Remote {
     }
 
     private void fail(String why) {
-        Log.e(TAG, jobName + " failed: " + why);
+        AppLog.e(jobName + " failed: " + why);
         finish(false, jobName + ": " + why);
     }
 
@@ -271,6 +284,7 @@ public final class Remote {
             optionalWrite = optional;
             c.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
             c.setValue(data);
+            AppLog.i("→ write " + label(c) + " " + data.length + " B: " + AppLog.hex(data, 24));
             armTimeout();
             if (!gatt.writeCharacteristic(c)) {
                 main.removeCallbacks(timeout);
@@ -288,6 +302,7 @@ public final class Remote {
     private void read(BluetoothGattCharacteristic c, ReadHandler h) {
         steps.add(() -> {
             pendingRead = h;
+            AppLog.i("→ read " + label(c));
             armTimeout();
             if (!gatt.readCharacteristic(c)) {
                 main.removeCallbacks(timeout);
@@ -344,10 +359,22 @@ public final class Remote {
         }
     }
 
+    /**
+     * Replaces the TV table with a neutral one: Power, volume and mute go back to the Fire TV.
+     * (The remote rejects a table with no rows, status 3.)
+     */
+    public void clear() {
+        push(EMPTY_TABLE, IrTable.neutralTable(), "clear profile");
+    }
+
     /** Stores the table on the remote and makes it the active one. */
     public void push(UUID id, byte[] table) {
+        push(id, table, "write table");
+    }
+
+    private void push(UUID id, byte[] table, String job) {
         if (!ready || busy) return;
-        start("write table");
+        start(job);
         write(cControl, IrTable.announce(id, table.length), false);
         writeChunks(cMapping, table);
         read(cMapping, v -> {
@@ -361,7 +388,7 @@ public final class Remote {
         if (cVendor != null) write(cVendor, new byte[]{0x0D, 0x01}, true); // IR on, best effort
         steps.add(() -> {
             listener.onActiveTable(id);
-            finish(true, "write table");
+            finish(true, job);
         });
         next();
     }

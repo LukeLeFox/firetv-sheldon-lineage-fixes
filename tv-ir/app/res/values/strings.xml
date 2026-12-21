@@ -1,20 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TV IR Control</string>
+    <string name="log">Log</string>
+    <string name="log_hide">Hide log</string>
+    <string name="log_title">Live log</string>
+    <string name="home">Home</string>
+    <string name="back">◀ Back</string>
+
+    <string name="on_remote">TV profile on the remote</string>
+    <string name="prof_unknown_yet">reading…</string>
+    <string name="prof_none">No TV profile: Power, volume and mute control the Fire TV</string>
+    <string name="prof_other">A profile written by another app</string>
+    <string name="prof_saved">%1$s</string>
+    <string name="guided">Guided setup (recommended)</string>
+    <string name="guided_sub">Pick the brand, the app tries each key and you say if the TV reacted.</string>
+    <string name="manual">Manual setup</string>
+    <string name="manual_sub">Browse the codes yourself and save the one you want.</string>
+    <string name="clear">Clear the TV profile</string>
+    <string name="clear_sub">Removes the TV codes from the remote. The remote stays paired with the Fire TV.</string>
+    <string name="clear_q">Remove the TV profile from the remote?</string>
+    <string name="clear_msg">Power, volume and mute will stop controlling the TV. The remote stays paired with the Fire TV.</string>
+    <string name="clear_yes">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="cleared">TV profile removed.</string>
+
     <string name="brands">TV brand</string>
     <string name="pick_brand">Pick your TV brand on the left.</string>
+    <string name="g_pick">Guided setup · step 1: pick your TV brand. Then point the remote at the TV.</string>
     <string name="profile_n">Code %1$d of %2$d</string>
     <string name="prev">◀ Previous</string>
     <string name="next">Next ▶</string>
     <string name="test_up">Test Vol +</string>
     <string name="test_down">Test Vol −</string>
     <string name="test_power">Test Power</string>
+    <string name="test_mute">Test Mute</string>
     <string name="write">It works: save to the remote</string>
     <string name="hint">Press “Test Vol +” while pointing the remote at the TV. If the TV volume goes up, press “It works”. If nothing happens, try the next code. Testing does not change the remote.</string>
     <string name="keys">Keys: %1$s</string>
-    <string name="active">On the remote: %1$s</string>
-    <string name="active_none">On the remote: no TV codes</string>
-    <string name="active_other">On the remote: a table from another app</string>
+
+    <string name="g_step">Code %1$d of %2$d · key %3$d of %4$d</string>
+    <string name="g_sending">Sending… keep the remote pointed at the TV.</string>
+    <string name="q_up">Did the TV volume go up?</string>
+    <string name="q_down">Did the TV volume go down?</string>
+    <string name="q_mute">Did the TV sound turn off? (it will be turned back on)</string>
+    <string name="q_power">Did the TV turn off (or on)?</string>
+    <string name="yes">Yes</string>
+    <string name="no">No, next code</string>
+    <string name="again">Send again</string>
+    <string name="g_saving">All keys work. Saving to the remote…</string>
+    <string name="g_done">Done! The remote now controls your TV (%1$s). If the TV is off, turn it on with the remote\'s Power key.</string>
+    <string name="g_none">None of the %1$s codes worked. Try another brand or the manual setup.</string>
+    <string name="other_brand">Another brand</string>
+
     <string name="db">Database: %1$d codes, %2$s (%3$s)</string>
     <string name="db_builtin">built in</string>
     <string name="db_updated">updated</string>
