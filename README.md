@@ -1,0 +1,236 @@
+# Fire TV Stick Lite (sheldon) — Amazon remote fix for LineageOS 18.1
+
+**[English](#english) · [Italiano](#italiano)** · Web: <https://lukelefox.github.io/firetv-sheldon-remote-fix/>
+
+---
+
+## English
+
+On an unlocked **Fire TV Stick Lite (sheldon)** running **LineageOS 18.1**, the
+Amazon Bluetooth remote (tested with model **P4C6EN**) pairs fine, works for a
+few minutes, and then never reconnects after a reboot. This repository fixes it
+with a 6-byte patch to the Bluetooth stack (`/system/lib/libbluetooth.so`),
+applied in place by a TWRP-flashable zip.
+
+> Status 2026-12-21: **works.** After the fix the remote reconnects by itself
+> on every reboot, usually within seconds. No Bluetooth crashes.
+
+### Why the remote stops working
+
+Android uses an LE **Resolvable Private Address (RPA)** for Bluetooth LE: a
+random address that changes at every reboot and about every 15 minutes. A
+correct peripheral stores the host's IRK at pairing and resolves any new RPA.
+The Amazon remote does not: it only accepts reconnections from the exact
+address it saw while pairing. After the address changes, every connection
+attempt from the Fire TV ends with HCI error `0x3E` (*Connection Failed to be
+Established*), hundreds of times in a row, while the remote keeps advertising.
+The btsnoop captures show it clearly: same remote, same keys, only the Fire
+TV's own address is different.
+
+FireOS does not use LE privacy, so the remote never has this problem there.
+
+### What the patch does
+
+The fix makes the stack always use the Fire TV's **public** Bluetooth address,
+which never changes. Two spots in `libbluetooth.so` need changing:
+
+| vaddr | before | after | where |
+|---|---|---|---|
+| `0x1d88a0` | `cbz r4, …` (`2c b3`) | `b …` (`25 e0`) | `BTM_BleConfigPrivacy()`: always take the "privacy off" branch → own address type PUBLIC |
+| `0x1d727e` | `orr.w r0, r8, #2` (`48 f0 02 00`) | `mov.w r0, r8` (`4f ea 08 00`) | `btm_ble_start_auto_conn()`: do not set `BLE_ADDR_TYPE_ID_BIT` |
+
+The first patch alone is **not** enough. After a reboot the resolving list is
+loaded into the controller, and the background-connection code adds bit `0x02`
+to the own address type. That tells the controller to generate an RPA from the
+local IRK, and the remote rejects it again.
+
+### Requirements
+
+- Fire TV Stick Lite **sheldon**, unlocked (kamakiri / amonet) with **TWRP**
+- **exactly** `lineage-18.1-20220925-UNOFFICIAL-sheldon`. Both zips check the
+  SHA-256 of `libbluetooth.so` and refuse to touch anything else:
+  - original: `35f1c9e865236a488575929dae4f2f3236ab17e51c4a8f392619e662b656f0d5`
+  - patched: `6dcb1779d6dc3bfbc2d193984063b443281e23489bfee783e7cc19ace3f8fd27`
+- USB adb (or a keyboard) to get into TWRP: the remote does not work yet
+
+### Install
+
+1. Download `sheldon-remote-fix-install.zip` from
+   [Releases](https://github.com/LukeLeFox/firetv-sheldon-remote-fix/releases/latest).
+2. Reboot into TWRP (`adb reboot recovery`) and flash it:
+   ```bash
+   adb push sheldon-remote-fix-install.zip /tmp/
+   adb shell twrp install /tmp/sheldon-remote-fix-install.zip
+   adb reboot
+   ```
+   The zip verifies the original file, builds the patched copy in `/tmp`,
+   checks its SHA-256, saves `libbluetooth.so.orig` and only then writes it.
+   Flashing it twice does nothing.
+3. **Pair the remote again.** It must learn the public address:
+   - on the Fire TV, remove the remote from the paired devices if it is there;
+   - reset the remote: hold **Left + Menu + Back** for 12 s, release, wait
+     5 s, take the batteries out for about a minute and put them back;
+   - open *Settings → Remotes & accessories → Add accessory* (or
+     `adb shell am start -n com.android.tv.settings/.accessories.AddAccessoryActivity`)
+     and hold **Home** on the remote until it pairs. If the first try fails, try again.
+4. Reboot and press a key: the remote reconnects by itself.
+
+### Uninstall
+
+Flash `sheldon-remote-fix-uninstall.zip` in TWRP: it puts back
+`libbluetooth.so.orig`. Reinstalling the ROM also removes the patch.
+
+### Patch a copy on a PC
+
+```bash
+adb pull /system/lib/libbluetooth.so
+python3 tools/patch_privacy.py libbluetooth.so libbluetooth.so.patched
+```
+
+### Notes and warnings
+
+- **Do not use Magisk on this ROM** to do this. Magisk 31.1 installed fine
+  from TWRP but the device then bootlooped, without even reaching adb. Recovery
+  took kamakiri's `boot-recovery.sh` and reflashing the stock `boot.img`.
+  The patch here touches only `/system`, never `boot`, so it cannot cause a
+  bootloop: in the worst case Bluetooth fails and Android still boots.
+- **LineageOS 20** (GD stack in the `com.android.btservices` APEX) has the
+  same problem. Setting `bluetooth.core.gap.le.privacy.enabled=false` there
+  made the Bluetooth stack crash-loop on this controller. LOS 20 is not covered.
+- Other 18.1 builds need the same two changes at different addresses. In the
+  disassembly look for the function that logs `BTM_BleConfigPrivacy` and for
+  the `orr #2` before the call that builds `LE Extended Create Connection`
+  (`0x2043`).
+- The public address is fixed, so nearby devices can tell it is the same
+  Fire TV. For a TV stick that is a reasonable trade-off.
+
+### Tested on
+
+Fire TV Stick Lite (sheldon), TWRP 3.6.1_9-0 (amonet), LineageOS
+18.1-20220925-UNOFFICIAL-sheldon, Amazon remote P4C6EN: patch through the zip,
+install, uninstall and reinstall, five reboots with automatic reconnection.
+
+### Credits and license
+
+Code in this repository: MIT. It does not ship any LineageOS file.
+Thanks to the kamakiri/amonet authors, the LineageOS sheldon builders and the
+AOSP Bluetooth stack (Apache 2.0). Not affiliated with or endorsed by Amazon.
+Use at your own risk.
+
+---
+
+## Italiano
+
+Su una **Fire TV Stick Lite (sheldon)** sbloccata con **LineageOS 18.1**, il
+telecomando Bluetooth Amazon (provato con il modello **P4C6EN**) si accoppia,
+funziona per qualche minuto e poi, dopo un riavvio, non si riconnette più.
+Questo repository lo risolve con una patch di 6 byte allo stack Bluetooth
+(`/system/lib/libbluetooth.so`), applicata sul posto da uno zip flashabile da TWRP.
+
+> Stato 21/12/2026: **funziona.** Con la patch il telecomando si riconnette da
+> solo a ogni riavvio, di solito in pochi secondi. Nessun crash del Bluetooth.
+
+### Perché il telecomando smette di funzionare
+
+Android usa per il Bluetooth LE un **indirizzo privato risolvibile (RPA)**: un
+indirizzo casuale che cambia a ogni riavvio e circa ogni 15 minuti. Una
+periferica corretta salva l'IRK dell'host al pairing e riconosce i nuovi
+indirizzi. Il telecomando Amazon no: accetta riconnessioni solo dall'indirizzo
+esatto visto al pairing. Quando l'indirizzo cambia, ogni tentativo della
+Fire TV finisce con l'errore HCI `0x3E` (*Connection Failed to be
+Established*), centinaia di volte di fila, mentre il telecomando continua a
+farsi vedere. Le catture btsnoop lo mostrano chiaramente: stesso telecomando,
+stesse chiavi, cambia solo l'indirizzo della Fire TV.
+
+FireOS non usa la privacy LE, quindi lì il problema non si presenta.
+
+### Cosa fa la patch
+
+La patch fa usare sempre allo stack l'indirizzo Bluetooth **pubblico** della
+Fire TV, che non cambia mai. Servono due modifiche in `libbluetooth.so`:
+
+| vaddr | prima | dopo | dove |
+|---|---|---|---|
+| `0x1d88a0` | `cbz r4, …` (`2c b3`) | `b …` (`25 e0`) | `BTM_BleConfigPrivacy()`: sempre il ramo "privacy disattivata" → indirizzo PUBLIC |
+| `0x1d727e` | `orr.w r0, r8, #2` (`48 f0 02 00`) | `mov.w r0, r8` (`4f ea 08 00`) | `btm_ble_start_auto_conn()`: niente `BLE_ADDR_TYPE_ID_BIT` |
+
+La prima patch da sola **non basta**. Dopo il riavvio la resolving list viene
+caricata nel controller e il codice delle connessioni in background aggiunge il
+bit `0x02` al tipo di indirizzo. Con quel bit è il chip a generare un RPA con
+l'IRK locale, e il telecomando lo rifiuta di nuovo.
+
+### Requisiti
+
+- Fire TV Stick Lite **sheldon**, sbloccata (kamakiri / amonet) con **TWRP**
+- **esattamente** `lineage-18.1-20220925-UNOFFICIAL-sheldon`. Entrambi gli zip
+  controllano lo SHA-256 di `libbluetooth.so` e non toccano nient'altro:
+  - originale: `35f1c9e865236a488575929dae4f2f3236ab17e51c4a8f392619e662b656f0d5`
+  - patchata: `6dcb1779d6dc3bfbc2d193984063b443281e23489bfee783e7cc19ace3f8fd27`
+- adb via USB (o una tastiera) per entrare in TWRP: il telecomando ancora non va
+
+### Installazione
+
+1. Scarica `sheldon-remote-fix-install.zip` dalle
+   [Release](https://github.com/LukeLeFox/firetv-sheldon-remote-fix/releases/latest).
+2. Riavvia in TWRP (`adb reboot recovery`) e flashalo:
+   ```bash
+   adb push sheldon-remote-fix-install.zip /tmp/
+   adb shell twrp install /tmp/sheldon-remote-fix-install.zip
+   adb reboot
+   ```
+   Lo zip verifica il file originale, prepara la copia patchata in `/tmp`, ne
+   controlla lo SHA-256, salva `libbluetooth.so.orig` e solo allora la scrive.
+   Flasharlo due volte non fa nulla.
+3. **Rifai il pairing del telecomando**, che deve imparare l'indirizzo pubblico:
+   - sulla Fire TV togli il telecomando dai dispositivi associati, se c'è;
+   - resetta il telecomando: tieni premuti **Sinistra + Menu + Indietro** per
+     12 s, rilascia, aspetta 5 s, togli le batterie per circa un minuto e rimettile;
+   - apri *Impostazioni → Telecomandi e accessori → Aggiungi accessorio* (oppure
+     `adb shell am start -n com.android.tv.settings/.accessories.AddAccessoryActivity`)
+     e tieni premuto **Home** sul telecomando finché si associa. Se il primo
+     tentativo fallisce, riprova.
+4. Riavvia e premi un tasto: il telecomando si riconnette da solo.
+
+### Disinstallazione
+
+Flasha `sheldon-remote-fix-uninstall.zip` in TWRP: rimette
+`libbluetooth.so.orig`. Anche reinstallare la ROM toglie la patch.
+
+### Patchare una copia sul PC
+
+```bash
+adb pull /system/lib/libbluetooth.so
+python3 tools/patch_privacy.py libbluetooth.so libbluetooth.so.patched
+```
+
+### Note e avvertenze
+
+- **Non usare Magisk su questa ROM** per farlo. Magisk 31.1 si installa da
+  TWRP, ma poi il dispositivo va in bootloop senza arrivare nemmeno ad adb. Per
+  recuperarlo sono serviti `boot-recovery.sh` di kamakiri e il `boot.img`
+  originale. La patch qui tocca solo `/system`, mai `boot`, quindi non può
+  causare un bootloop: nel caso peggiore il Bluetooth non parte, ma Android sì.
+- **LineageOS 20** (stack GD nell'APEX `com.android.btservices`) ha lo stesso
+  problema. Lì impostare `bluetooth.core.gap.le.privacy.enabled=false` manda
+  lo stack Bluetooth in crash continuo con questo controller. LOS 20 non è coperto.
+- Altre build 18.1 richiedono le stesse due modifiche a indirizzi diversi.
+  Nel disassemblato cerca la funzione che logga `BTM_BleConfigPrivacy` e
+  l'`orr #2` prima della chiamata che costruisce `LE Extended Create
+  Connection` (`0x2043`).
+- L'indirizzo pubblico è fisso, quindi i dispositivi vicini possono
+  riconoscere che è sempre la stessa Fire TV. Per una chiavetta TV è un
+  compromesso ragionevole.
+
+### Testato su
+
+Fire TV Stick Lite (sheldon), TWRP 3.6.1_9-0 (amonet), LineageOS
+18.1-20220925-UNOFFICIAL-sheldon, telecomando Amazon P4C6EN: patch tramite zip,
+installazione, disinstallazione e reinstallazione, cinque riavvii con
+riconnessione automatica.
+
+### Crediti e licenza
+
+Il codice di questo repository è MIT. Non contiene file di LineageOS.
+Grazie agli autori di kamakiri/amonet, a chi ha compilato LineageOS per
+sheldon e allo stack Bluetooth AOSP (Apache 2.0). Non affiliato né approvato
+da Amazon. Uso a tuo rischio.

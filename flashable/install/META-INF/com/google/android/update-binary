@@ -1,0 +1,77 @@
+#!/sbin/sh
+# firetv-sheldon-remote-fix — install
+# Patches /system/lib/libbluetooth.so of lineage-18.1-20220925-UNOFFICIAL-sheldon
+# in place (6 bytes) so the Bluetooth LE stack always uses the public address.
+# The original file is kept as libbluetooth.so.orig next to it.
+
+OUTFD=/proc/self/fd/$2
+ui() { echo "ui_print $1" > $OUTFD; echo "ui_print" > $OUTFD; }
+die() { ui "! $1"; ui "! Nothing was changed."; umount_sys; exit 1; }
+
+ORIG=35f1c9e865236a488575929dae4f2f3236ab17e51c4a8f392619e662b656f0d5
+PATCHED=6dcb1779d6dc3bfbc2d193984063b443281e23489bfee783e7cc19ace3f8fd27
+
+MOUNTED_BY_US=0
+mount_sys() {
+  if ! grep -q " /system_root " /proc/mounts; then
+    mount /system_root 2>/dev/null && MOUNTED_BY_US=1
+  fi
+  mount -o remount,rw /system_root 2>/dev/null
+}
+umount_sys() {
+  mount -o remount,ro /system_root 2>/dev/null
+  [ $MOUNTED_BY_US = 1 ] && umount /system_root 2>/dev/null
+}
+sha() { sha256sum "$1" | cut -d' ' -f1; }
+
+ui "**************************************"
+ui " Fire TV Stick Lite (sheldon) remote fix"
+ui " LineageOS 18.1 - BT LE privacy off"
+ui "**************************************"
+
+mount_sys
+L=/system_root/system/lib/libbluetooth.so
+[ -f "$L" ] || die "libbluetooth.so not found ($L)"
+
+CUR=$(sha "$L")
+if [ "$CUR" = "$PATCHED" ]; then
+  ui "- Already patched, nothing to do."
+  umount_sys; exit 0
+fi
+[ "$CUR" = "$ORIG" ] || die "Unknown libbluetooth.so ($CUR): this zip is only for lineage-18.1-20220925-UNOFFICIAL-sheldon"
+ui "- Original libbluetooth.so verified"
+
+T=/tmp/libbluetooth.so.fix
+# The file is rebuilt with head/tail (TWRP's dd has no conv=notrunc).
+# patch 2: vaddr 0x1d727e (file 0x1d627e) orr.w r0,r8,#2 -> mov.w r0,r8 : 48 f0 02 00 -> 4f ea 08 00
+# patch 1: vaddr 0x1d88a0 (file 0x1d78a0) cbz r4 -> b                    : 2c b3 -> 25 e0
+P2=$((0x1d627e)); P1=$((0x1d78a0))
+{
+  head -c $P2 "$L"
+  printf '\117\352\010\000'
+  tail -c +$((P2 + 5)) "$L" | head -c $((P1 - P2 - 4))
+  printf '\045\340'
+  tail -c +$((P1 + 3)) "$L"
+} > $T || die "writing the patched copy to /tmp failed"
+[ "$(sha $T)" = "$PATCHED" ] || { rm -f $T; die "Patched copy has a wrong checksum"; }
+ui "- Patched copy verified"
+
+if [ ! -f "$L.orig" ]; then
+  cp -p "$L" "$L.orig" || die "backup failed"
+fi
+[ "$(sha "$L.orig")" = "$ORIG" ] || die "Backup $L.orig has a wrong checksum"
+ui "- Backup: libbluetooth.so.orig"
+
+cat $T > "$L"
+sync
+if [ "$(sha "$L")" != "$PATCHED" ]; then
+  cat "$L.orig" > "$L"; sync
+  die "Write failed, original restored"
+fi
+rm -f $T
+ui "- libbluetooth.so patched"
+ui ""
+ui "Now reboot, unpair the remote (if paired),"
+ui "reset it and pair it again."
+umount_sys
+exit 0
