@@ -193,6 +193,15 @@ The protocol was worked out by
 [ftv-ir-manager](https://github.com/NullString1/ftv-ir-manager) by NullString1:
 thanks! This app is a separate implementation and contains none of its code.
 
+#### Debug tool
+
+For low-level checks (reading the remote's inventory, pushing raw tables,
+sending single blasts with a verbose log) you can also install
+**FTV IR Manager**, the app by NullString1 that first documented this
+protocol. Get the APK from its own release page:
+[ftv-ir-manager v1.1.1](https://github.com/NullString1/ftv-ir-manager/releases/tag/v1.1.1).
+It is not part of this repository and is not needed to use TV IR Control.
+
 #### Build
 
 ```bash
@@ -408,6 +417,15 @@ Il protocollo l'ha ricostruito
 [ftv-ir-manager](https://github.com/NullString1/ftv-ir-manager) di
 NullString1: grazie! Questa app è un'implementazione separata e non contiene
 il suo codice.
+
+#### Strumento di debug
+
+Per controlli a basso livello (leggere l'inventario del telecomando, inviare
+tabelle raw, mandare singoli blast con un log dettagliato) puoi installare
+anche **FTV IR Manager**, l'app di NullString1 che ha documentato per prima
+questo protocollo. Scarica l'APK dalla sua pagina delle release:
+[ftv-ir-manager v1.1.1](https://github.com/NullString1/ftv-ir-manager/releases/tag/v1.1.1).
+Non fa parte di questo repository e non serve per usare TV IR Control.
 
 #### Compilare
 
