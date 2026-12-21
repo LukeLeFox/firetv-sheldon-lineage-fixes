@@ -1,0 +1,51 @@
+#!/sbin/sh
+# firetv-sheldon-lineage-fixes / adb-lockdown — uninstall
+# Puts back /vendor/build.prop and /system/build.prop from the .orig copies.
+# The authorized keys in /data/misc/adb/adb_keys are left in place.
+
+OUTFD=/proc/self/fd/$2
+ui() { echo "ui_print $1" > $OUTFD; echo "ui_print" > $OUTFD; }
+die() { ui "! $1"; umount_all; exit 1; }
+
+V_ORIG=fbcfc8cda33ccbf21ad5fff042fbb5803f904045f3bf1dbb2e68668e812a9c9f
+S_ORIG=e4e481275ac50607010e43df344ccb379882df503b818c18f90649a7712be3ee
+
+MOUNTED=""
+mnt() {
+  if ! grep -q " $1 " /proc/mounts; then
+    mount "$1" 2>/dev/null && MOUNTED="$MOUNTED $1"
+  fi
+  grep -q " $1 " /proc/mounts || return 1
+  mount -o remount,rw "$1" 2>/dev/null
+  return 0
+}
+umount_all() {
+  sync
+  for m in /system_root /vendor; do mount -o remount,ro $m 2>/dev/null; done
+  for m in $MOUNTED; do umount $m 2>/dev/null; done
+}
+sha() { sha256sum "$1" | cut -d' ' -f1; }
+
+restore() {
+  F=$1; O=$2
+  if [ "$(sha "$F")" = "$O" ]; then ui "- $F: already original"; rm -f "$F.orig"; return; fi
+  [ -f "$F.orig" ] || die "$F.orig not found"
+  [ "$(sha "$F.orig")" = "$O" ] || die "$F.orig has a wrong checksum"
+  cat "$F.orig" > "$F"; sync
+  [ "$(sha "$F")" = "$O" ] || die "restore of $F failed"
+  rm -f "$F.orig"
+  ui "- $F: restored"
+}
+
+ui "**************************************"
+ui " Fire TV Stick Lite (sheldon)"
+ui " adb lockdown - uninstall"
+ui "**************************************"
+mnt /system_root || die "cannot mount /system_root"
+mnt /vendor || die "cannot mount /vendor"
+restore /vendor/build.prop $V_ORIG
+restore /system_root/system/build.prop $S_ORIG
+ui ""
+ui "Network adb and the original settings are back. Reboot."
+umount_all
+exit 0

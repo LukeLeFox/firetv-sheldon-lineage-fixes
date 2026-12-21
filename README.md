@@ -2,12 +2,13 @@
 
 **[English](#english) · [Italiano](#italiano)** · Web: <https://lukelefox.github.io/firetv-sheldon-lineage-fixes/>
 
-Two fixes for the Amazon remote on a Fire TV Stick Lite running LineageOS 18.1:
+Fixes for a Fire TV Stick Lite running LineageOS 18.1:
 
 | | what | folder | download |
 |---|---|---|---|
 | 1 | the remote **reconnects after a reboot** | [`remote-fix/`](remote-fix/) | [latest](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest) (TWRP zips) |
 | 2 | the remote **controls the TV** (power, volume, mute) over IR, as on FireOS | [`tv-ir/`](tv-ir/) | [latest](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest) (APK) |
+| 3 | **adb lockdown**: no adb over the network, only authorized PCs | [`adb-lockdown/`](adb-lockdown/) | [latest](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest) (TWRP zips) |
 
 ---
 
@@ -216,6 +217,52 @@ No Gradle: `aapt`, `javac`, D8 (from `r8.jar`), `zipalign` and `apksigner`.
 
 Fire TV Stick Lite (sheldon), LineageOS 18.1-20220925, Amazon remote P4C6EN,
 LG 22LD358-ZA TV: test, save, then Power, Volume and Mute from the remote.
+
+### 3. adb lockdown
+
+The ROM (lineage-18.1-20220925-UNOFFICIAL-sheldon) opens **adb over the
+network on port 5555 at every boot, with no authorization**
+(`ro.adb.secure=0`): anyone on the same Wi-Fi can get a shell on the
+Fire TV, install apps and read data. Turning it off in the settings does
+not last, because the device tree writes `service.adb.tcp.port=5555` into
+`/vendor/build.prop` and `/system/build.prop`.
+
+This TWRP zip:
+- comments out `service.adb.tcp.port=5555` in both files: adb stays on USB only;
+- sets `ro.adb.secure=1`: a new PC must be allowed on the TV
+  (*Allow USB debugging?*). It does so only if it finds a PC key, so the
+  PC you flash from is never locked out.
+
+#### Install
+
+Reboot into TWRP and flash it, pushing your PC's adb key first:
+```bash
+adb reboot recovery
+adb push ~/.android/adbkey.pub /tmp/adb_keys
+adb push sheldon-adb-lockdown-install.zip /tmp/
+adb shell twrp install /tmp/sheldon-adb-lockdown-install.zip
+adb reboot
+```
+On Windows the key is `%USERPROFILE%\.android\adbkey.pub`. Without
+`/tmp/adb_keys` (and with no key already authorized) the zip only closes
+network adb and leaves authorization as it was. Like the remote fix, it
+checks the SHA-256 of each file, keeps `build.prop.orig` and verifies what
+it wrote; flashing it twice does nothing.
+
+Check after the reboot: `adb shell getprop service.adb.tcp.port` is empty
+and `adb shell getprop ro.adb.secure` is `1`.
+
+#### Uninstall
+
+Flash `sheldon-adb-lockdown-uninstall.zip` in TWRP: it puts back both
+`build.prop.orig`. The authorized keys stay in `/data/misc/adb/adb_keys`.
+
+#### What it does not fix
+
+The other limits of this build stay: security patches from September 2022,
+vendor from 2018, kernel 4.4, SELinux permissive, `/data` not encrypted,
+userdebug build with test keys. Use the stick with streaming accounts and
+a dedicated Google account, not with your main one.
 
 ### Credits and license
 
@@ -442,6 +489,52 @@ Niente Gradle: `aapt`, `javac`, D8 (da `r8.jar`), `zipalign` e `apksigner`.
 Fire TV Stick Lite (sheldon), LineageOS 18.1-20220925, telecomando Amazon
 P4C6EN, TV LG 22LD358-ZA: prova, salvataggio, poi Power, Volume e Muto dal
 telecomando.
+
+### 3. Blocco di adb
+
+La ROM (lineage-18.1-20220925-UNOFFICIAL-sheldon) apre **adb in rete sulla
+porta 5555 a ogni avvio, senza autorizzazione** (`ro.adb.secure=0`):
+chiunque sia sulla stessa Wi-Fi può aprire una shell sulla Fire TV,
+installare app e leggere i dati. Spegnerlo dalle impostazioni non basta,
+perché il device tree scrive `service.adb.tcp.port=5555` in
+`/vendor/build.prop` e `/system/build.prop`.
+
+Questo zip TWRP:
+- commenta `service.adb.tcp.port=5555` in entrambi i file: adb resta solo via USB;
+- imposta `ro.adb.secure=1`: un PC nuovo va autorizzato sulla TV
+  (*Consentire il debug USB?*). Lo fa solo se trova una chiave del PC,
+  così il PC da cui flashi non resta mai chiuso fuori.
+
+#### Installazione
+
+Riavvia in TWRP e flashalo, caricando prima la chiave adb del tuo PC:
+```bash
+adb reboot recovery
+adb push ~/.android/adbkey.pub /tmp/adb_keys
+adb push sheldon-adb-lockdown-install.zip /tmp/
+adb shell twrp install /tmp/sheldon-adb-lockdown-install.zip
+adb reboot
+```
+Su Windows la chiave è `%USERPROFILE%\.android\adbkey.pub`. Senza
+`/tmp/adb_keys` (e senza chiavi già autorizzate) lo zip chiude solo adb
+di rete e lascia l'autorizzazione com'era. Come il fix del telecomando,
+controlla lo SHA-256 di ogni file, conserva `build.prop.orig` e verifica
+quello che ha scritto; flasharlo due volte non fa nulla.
+
+Verifica dopo il riavvio: `adb shell getprop service.adb.tcp.port` è vuoto
+e `adb shell getprop ro.adb.secure` è `1`.
+
+#### Disinstallazione
+
+Flasha `sheldon-adb-lockdown-uninstall.zip` in TWRP: rimette entrambi i
+`build.prop.orig`. Le chiavi autorizzate restano in `/data/misc/adb/adb_keys`.
+
+#### Cosa non risolve
+
+Restano gli altri limiti di questa build: patch di sicurezza di settembre
+2022, vendor del 2018, kernel 4.4, SELinux permissive, `/data` non cifrata,
+build userdebug con chiavi di test. Usa la chiavetta con account di
+streaming e un account Google dedicato, non con quello principale.
 
 ### Crediti e licenza
 

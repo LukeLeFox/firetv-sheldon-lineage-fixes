@@ -1,0 +1,107 @@
+#!/sbin/sh
+# firetv-sheldon-lineage-fixes / adb-lockdown — install
+# For lineage-18.1-20220925-UNOFFICIAL-sheldon:
+#  - network adb off: comments out service.adb.tcp.port=5555 in
+#    /vendor/build.prop and /system/build.prop (adb stays on USB)
+#  - adb authorization on (ro.adb.secure=1): a new PC must be allowed
+#    on the TV ("Allow USB debugging?"). Turned on only when a PC key is
+#    available (/tmp/adb_keys pushed before flashing, or keys already in
+#    /data/misc/adb/adb_keys), so the PC used to flash is never locked out.
+# Originals are kept as build.prop.orig next to each file.
+
+OUTFD=/proc/self/fd/$2
+ui() { echo "ui_print $1" > $OUTFD; echo "ui_print" > $OUTFD; }
+die() { ui "! $1"; ui "! Nothing else was changed."; umount_all; exit 1; }
+
+V_ORIG=fbcfc8cda33ccbf21ad5fff042fbb5803f904045f3bf1dbb2e68668e812a9c9f
+V_NET=0d0f7ce2adec929eb2553e2acd3e61561dcdd4b8f8c039565cd18d255d7cdd77
+S_ORIG=e4e481275ac50607010e43df344ccb379882df503b818c18f90649a7712be3ee
+S_NET=93a8d717b23852bed505a3e44310c9dd1b42721c4b650f2d3a10febb50776132
+S_SEC=554118d153b6b814009a8d5ead0ef2ed84d106afb9fc7722e34355030c1e178c
+NET='s/^service\.adb\.tcp\.port=5555$/# service.adb.tcp.port=5555  (disabled by sheldon-adb-lockdown)/'
+SEC='s/^ro\.adb\.secure=0$/ro.adb.secure=1/'
+
+MOUNTED=""
+mnt() {
+  if ! grep -q " $1 " /proc/mounts; then
+    mount "$1" 2>/dev/null && MOUNTED="$MOUNTED $1"
+  fi
+  grep -q " $1 " /proc/mounts || return 1
+  [ "$1" = /data ] || mount -o remount,rw "$1" 2>/dev/null
+  return 0
+}
+umount_all() {
+  sync
+  for m in /system_root /vendor; do mount -o remount,ro $m 2>/dev/null; done
+  for m in $MOUNTED; do umount $m 2>/dev/null; done
+}
+sha() { sha256sum "$1" | cut -d' ' -f1; }
+
+# patch_file FILE ORIG_SHA TARGET_SHA SED_ARGS...
+patch_file() {
+  F=$1; O=$2; T=$3; shift 3
+  CUR=$(sha "$F")
+  [ "$CUR" = "$T" ] && { ui "- $F: already done"; return 0; }
+  if [ -f "$F.orig" ]; then
+    [ "$(sha "$F.orig")" = "$O" ] || die "$F.orig has a wrong checksum"
+  else
+    [ "$CUR" = "$O" ] || die "Unknown $F ($CUR): this zip is only for lineage-18.1-20220925-UNOFFICIAL-sheldon"
+    cp -p "$F" "$F.orig" || die "backup of $F failed"
+    [ "$(sha "$F.orig")" = "$O" ] || die "backup of $F has a wrong checksum"
+  fi
+  sed "$@" "$F.orig" > /tmp/prop.new || die "sed failed on $F"
+  [ "$(sha /tmp/prop.new)" = "$T" ] || { rm -f /tmp/prop.new; die "patched $F has a wrong checksum"; }
+  cat /tmp/prop.new > "$F"; sync
+  if [ "$(sha "$F")" != "$T" ]; then
+    cat "$F.orig" > "$F"; sync
+    die "write of $F failed, original restored"
+  fi
+  rm -f /tmp/prop.new
+  ui "- $F: patched"
+}
+
+ui "**************************************"
+ui " Fire TV Stick Lite (sheldon)"
+ui " LineageOS 18.1 - adb lockdown"
+ui "**************************************"
+
+mnt /system_root || die "cannot mount /system_root"
+mnt /vendor || die "cannot mount /vendor"
+VP=/vendor/build.prop
+SP=/system_root/system/build.prop
+[ -f $VP ] && [ -f $SP ] || die "build.prop not found"
+
+# adb keys: a PC key pushed to /tmp/adb_keys is added to the authorized keys
+KEYS=/data/misc/adb/adb_keys
+SECURE=0
+if mnt /data; then
+  if [ -s /tmp/adb_keys ]; then
+    grep -q '^QAAAA' /tmp/adb_keys || die "/tmp/adb_keys is not an adb public key (adbkey.pub)"
+    mkdir -p /data/misc/adb
+    touch $KEYS
+    while read -r line || [ -n "$line" ]; do
+      [ -n "$line" ] && ! grep -qxF "$line" $KEYS && echo "$line" >> $KEYS
+    done < /tmp/adb_keys
+    [ -s $KEYS ] || die "could not write $KEYS"
+    chown 1000:2000 /data/misc/adb $KEYS
+    chmod 2750 /data/misc/adb; chmod 640 $KEYS
+    chcon u:object_r:adb_keys_file:s0 /data/misc/adb $KEYS 2>/dev/null
+    ui "- PC key added to $KEYS"
+  fi
+  [ -s $KEYS ] && SECURE=1
+fi
+
+patch_file $VP $V_ORIG $V_NET -e "$NET"
+if [ $SECURE = 1 ]; then
+  patch_file $SP $S_ORIG $S_SEC -e "$NET" -e "$SEC"
+  ui "- adb authorization: ON (only authorized PCs)"
+else
+  patch_file $SP $S_ORIG $S_NET -e "$NET"
+  ui "- adb authorization: unchanged (no PC key found)."
+  ui "  To turn it on: adb push ~/.android/adbkey.pub"
+  ui "  /tmp/adb_keys, then flash this zip again."
+fi
+ui ""
+ui "Network adb (port 5555) is off. Reboot."
+umount_all
+exit 0
