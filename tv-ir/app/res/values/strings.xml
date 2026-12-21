@@ -13,7 +13,7 @@
     <string name="prof_other">A profile written by another app</string>
     <string name="prof_saved">%1$s</string>
     <string name="guided">Guided setup (recommended)</string>
-    <string name="guided_sub">Pick the brand, the app tries each key and you say if the TV reacted.</string>
+    <string name="guided_sub">Pick the brand: the app tries volume and mute, you say if the TV reacted, then you check the Power key.</string>
     <string name="manual">Manual setup</string>
     <string name="manual_sub">Browse the codes yourself and save the one you want.</string>
     <string name="clear">Clear the TV profile</string>
@@ -43,7 +43,7 @@
     <string name="q_up">Did the TV volume go up?</string>
     <string name="q_down">Did the TV volume go down?</string>
     <string name="q_mute">Did the TV sound turn off? (it will be turned back on)</string>
-    <string name="q_power">Did the TV turn off (or on)?</string>
+    <string name="q_power">Press the <b>Power</b> key on the remote: does the TV turn off? Press it again to turn the TV back on.</string>
     <string name="yes">Yes</string>
     <string name="no">No, next code</string>
     <string name="again">Send again</string>
@@ -68,4 +68,5 @@
     <string name="sent">Sent. Did the TV react?</string>
     <string name="saved">Saved. Power, volume and mute on the remote now control the TV.</string>
     <string name="failed">Failed: %1$s</string>
+    <string name="g_saved_power">Code saved on the remote. Last check: the Power key.</string>
 </resources>

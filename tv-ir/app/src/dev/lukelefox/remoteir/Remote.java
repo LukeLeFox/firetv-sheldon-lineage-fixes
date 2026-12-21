@@ -85,7 +85,28 @@ public final class Remote {
 
     // ------------------------------------------------------------ connection
 
+    private boolean closed;
+    private int attempts;
+
+    /** Retries when the stack never finishes connecting or discovering (seen after standby). */
+    private final Runnable connectWatchdog = () -> {
+        if (ready || closed) return;
+        AppLog.w("connection stuck, retry " + (attempts + 1));
+        if (gatt != null) {
+            gatt.disconnect();
+            gatt.close();
+            gatt = null;
+        }
+        if (++attempts <= 3) {
+            main.postDelayed(this::connect, 1500);
+        } else {
+            attempts = 0;
+            Remote.this.listener.onRemoteState(STATE_IDLE, "connection failed");
+        }
+    };
+
     public void connect() {
+        closed = false;
         if (gatt != null) return;
         BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
         if (a == null || !a.isEnabled()) {
@@ -110,10 +131,14 @@ public final class Remote {
         }
         BluetoothDevice d = candidates.remove(0);
         listener.onRemoteState(STATE_CONNECTING, "connecting to " + d.getName());
+        discovering = mtuKnown = mtuAsked = false;
         gatt = d.connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE);
+        main.removeCallbacks(connectWatchdog);
+        main.postDelayed(connectWatchdog, 12000);
     }
 
     public void close() {
+        closed = true;
         main.removeCallbacksAndMessages(null);
         steps.clear();
         if (gatt != null) {
@@ -157,6 +182,7 @@ public final class Remote {
                     steps.clear();
                     if (wasBusy) listener.onJobDone(false, jobName + ": disconnected");
                     listener.onRemoteState(STATE_IDLE, "disconnected (" + status + ")");
+                    if (!closed) main.postDelayed(Remote.this::connect, 2000);
                 }
             });
         }
@@ -191,6 +217,8 @@ public final class Remote {
                     return;
                 }
                 ready = true;
+                attempts = 0;
+                main.removeCallbacks(connectWatchdog);
                 name = g.getDevice().getName();
                 readInventory(); // reports STATE_READY when done
             });
@@ -271,7 +299,7 @@ public final class Remote {
         steps.clear();
         busy = false;
         listener.onJobDone(ok, msg);
-        if (ready) listener.onRemoteState(STATE_READY, name);
+        if (ready && !busy) listener.onRemoteState(STATE_READY, name); // a new job may have started
     }
 
     private void fail(String why) {

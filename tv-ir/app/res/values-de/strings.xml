@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV IR Control</string>
+    <string name="log">Log</string>
+    <string name="log_hide">Log schließen</string>
+    <string name="log_title">Live-Log</string>
+    <string name="home">Start</string>
+    <string name="back">◀ Zurück</string>
+
+    <string name="on_remote">TV-Profil auf der Fernbedienung</string>
+    <string name="prof_unknown_yet">wird gelesen…</string>
+    <string name="prof_none">Kein TV-Profil: Power, Lautstärke und Stumm steuern den Fire TV</string>
+    <string name="prof_other">Ein Profil aus einer anderen App</string>
+    <string name="prof_saved">%1$s</string>
+    <string name="guided">Geführte Einrichtung (empfohlen)</string>
+    <string name="guided_sub">Wähle die Marke: Die App testet Lautstärke und Stumm, du sagst, ob der Fernseher reagiert hat, dann prüfst du die Power-Taste.</string>
+    <string name="manual">Manuelle Einrichtung</string>
+    <string name="manual_sub">Blättere selbst durch die Codes und speichere den gewünschten.</string>
+    <string name="clear">TV-Profil löschen</string>
+    <string name="clear_sub">Entfernt die TV-Codes von der Fernbedienung. Die Fernbedienung bleibt mit dem Fire TV gekoppelt.</string>
+    <string name="clear_q">TV-Profil von der Fernbedienung entfernen?</string>
+    <string name="clear_msg">Power, Lautstärke und Stumm steuern dann nicht mehr den Fernseher. Die Fernbedienung bleibt mit dem Fire TV gekoppelt.</string>
+    <string name="clear_yes">Entfernen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="cleared">TV-Profil entfernt.</string>
+
+    <string name="brands">TV-Marke</string>
+    <string name="pick_brand">Wähle links die Marke deines Fernsehers.</string>
+    <string name="g_pick">Geführte Einrichtung · Schritt 1: Wähle die Marke deines Fernsehers. Richte dann die Fernbedienung auf den Fernseher.</string>
+    <string name="profile_n">Code %1$d von %2$d</string>
+    <string name="prev">◀ Zurück</string>
+    <string name="next">Weiter ▶</string>
+    <string name="test_up">Lauter testen</string>
+    <string name="test_down">Leiser testen</string>
+    <string name="test_power">Power testen</string>
+    <string name="test_mute">Stumm testen</string>
+    <string name="write">Funktioniert: auf der Fernbedienung speichern</string>
+    <string name="hint">Richte die Fernbedienung auf den Fernseher und drücke „Lauter testen“. Wird der Fernseher lauter, drücke „Funktioniert“. Passiert nichts, probiere den nächsten Code. Der Test verändert die Fernbedienung nicht.</string>
+    <string name="keys">Tasten: %1$s</string>
+
+    <string name="g_step">Code %1$d von %2$d · Taste %3$d von %4$d</string>
+    <string name="g_sending">Wird gesendet… halte die Fernbedienung auf den Fernseher gerichtet.</string>
+    <string name="q_up">Ist der Fernseher lauter geworden?</string>
+    <string name="q_down">Ist der Fernseher leiser geworden?</string>
+    <string name="q_mute">Ist der Ton des Fernsehers aus? (er wird wieder eingeschaltet)</string>
+    <string name="q_power">Drücke die <b>Power</b>-Taste der Fernbedienung: Schaltet sich der Fernseher aus? Drücke sie erneut, um ihn wieder einzuschalten.</string>
+    <string name="g_saved_power">Code auf der Fernbedienung gespeichert. Letzte Prüfung: die Power-Taste.</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein, nächster Code</string>
+    <string name="again">Erneut senden</string>
+    <string name="g_saving">Die Tasten funktionieren. Wird auf der Fernbedienung gespeichert…</string>
+    <string name="g_done">Fertig! Die Fernbedienung steuert jetzt deinen Fernseher (%1$s). Ist er aus, schalte ihn mit der Power-Taste der Fernbedienung ein.</string>
+    <string name="g_none">Keiner der %1$s-Codes hat funktioniert. Probiere eine andere Marke oder die manuelle Einrichtung.</string>
+    <string name="other_brand">Andere Marke</string>
+
+    <string name="db">Datenbank: %1$d Codes, %2$s (%3$s)</string>
+    <string name="db_builtin">integriert</string>
+    <string name="db_updated">aktualisiert</string>
+    <string name="update_db">Datenbank aktualisieren</string>
+    <string name="updating">Die neuesten Flipper-IRDB-Codes werden geladen…</string>
+    <string name="update_ok">Datenbank aktualisiert: %1$d Codes.</string>
+    <string name="update_fail">Aktualisierung fehlgeschlagen (%1$s). Ist der Fire TV online? Die alte Datenbank bleibt erhalten.</string>
+    <string name="st_idle">Fernbedienung: nicht verbunden</string>
+    <string name="st_connecting">Fernbedienung: wird verbunden…</string>
+    <string name="st_ready">Fernbedienung: verbunden (%1$s)</string>
+    <string name="st_busy">Fernbedienung: in Arbeit (%1$s)…</string>
+    <string name="st_none">Keine gekoppelte Amazon-Fernbedienung mit IR gefunden. Kopple zuerst die Fernbedienung.</string>
+    <string name="st_bt_off">Bluetooth ist aus.</string>
+    <string name="sent">Gesendet. Hat der Fernseher reagiert?</string>
+    <string name="saved">Gespeichert. Power, Lautstärke und Stumm der Fernbedienung steuern jetzt den Fernseher.</string>
+    <string name="failed">Fehler: %1$s</string>
+</resources>

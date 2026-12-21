@@ -137,9 +137,11 @@ over IR. Those keys no longer reach Android.
    must be paired (on 18.1 you need fix 1 so that it stays paired).
 2. The home screen shows the **TV profile on the remote** and three choices:
    - **Guided setup (recommended)**: pick the brand, then point the remote at
-     the TV. For each code the app sends Vol +, Vol −, Mute and Power one at a
-     time and asks whether the TV reacted. A "no" moves to the next code; when
-     every key works it saves the code to the remote.
+     the TV. For each code the app sends Vol +, Vol − and Mute one at a time
+     and asks whether the TV reacted; a "no" moves to the next code. When they
+     all work it saves the code, then asks you to press the remote's real
+     **Power** key (switching the TV off puts the Fire TV in standby, so the
+     code is saved first; press Power again to turn the TV back on).
    - **Manual setup**: browse the codes of a brand, test Vol +, Vol − and
      Power yourself and save the one you want.
    - **Clear the TV profile**: Power, volume and mute stop controlling the TV
@@ -147,7 +149,8 @@ over IR. Those keys no longer reach Android.
 3. **Log** (top right) opens the live log of what the app sends to the
    remote and what it answers.
 
-Testing never changes the remote; only saving and clearing do.
+Testing never changes the remote; only saving and clearing do. The app
+follows the system language: English, Italian, German, French and Spanish.
 
 #### Database
 
@@ -345,9 +348,12 @@ Muto alla TV. Quei tasti non arrivano più ad Android.
    deve essere associato (sulla 18.1 serve il fix 1 perché resti associato).
 2. La home mostra il **profilo TV sul telecomando** e tre scelte:
    - **Setup guidato (consigliato)**: scegli la marca e punta il telecomando
-     verso la TV. Per ogni codice l'app invia Vol +, Vol −, Muto e Power uno
-     alla volta e chiede se la TV ha reagito. Un "no" passa al codice
-     successivo; quando tutti i tasti funzionano salva il codice sul telecomando.
+     verso la TV. Per ogni codice l'app invia Vol +, Vol − e Muto uno alla
+     volta e chiede se la TV ha reagito; un "no" passa al codice successivo.
+     Se funzionano tutti salva il codice, poi ti chiede di premere il vero
+     tasto **Power** del telecomando (spegnere la TV manda la Fire TV in
+     standby, quindi il codice viene salvato prima; premi di nuovo Power per
+     riaccendere la TV).
    - **Setup manuale**: sfoglia i codici di una marca, prova da solo Vol +,
      Vol − e Power e salva quello che vuoi.
    - **Pulisci profilo TV**: Power, volume e muto smettono di comandare la TV
@@ -356,6 +362,8 @@ Muto alla TV. Quei tasti non arrivano più ad Android.
    al telecomando e di cosa risponde.
 
 Le prove non modificano mai il telecomando; solo il salvataggio e la pulizia.
+L'app segue la lingua di sistema: inglese, italiano, tedesco, francese e
+spagnolo.
 
 #### Database
 

@@ -13,7 +13,7 @@
     <string name="prof_other">Un profilo scritto da un\'altra app</string>
     <string name="prof_saved">%1$s</string>
     <string name="guided">Setup guidato (consigliato)</string>
-    <string name="guided_sub">Scegli la marca, l\'app prova ogni tasto e tu dici se la TV ha reagito.</string>
+    <string name="guided_sub">Scegli la marca: l\'app prova volume e muto, tu dici se la TV ha reagito, poi verifichi il tasto Power.</string>
     <string name="manual">Setup manuale</string>
     <string name="manual_sub">Sfoglia i codici da solo e salva quello che vuoi.</string>
     <string name="clear">Pulisci profilo TV</string>
@@ -43,7 +43,7 @@
     <string name="q_up">Il volume della TV è salito?</string>
     <string name="q_down">Il volume della TV è sceso?</string>
     <string name="q_mute">L\'audio della TV si è disattivato? (verrà riattivato)</string>
-    <string name="q_power">La TV si è spenta (o accesa)?</string>
+    <string name="q_power">Premi il tasto <b>Power</b> del telecomando: la TV si spegne? Premilo di nuovo per riaccenderla.</string>
     <string name="yes">Sì</string>
     <string name="no">No, codice successivo</string>
     <string name="again">Invia di nuovo</string>
@@ -68,4 +68,5 @@
     <string name="sent">Inviato. La TV ha reagito?</string>
     <string name="saved">Salvato. Power, volume e muto del telecomando ora comandano la TV.</string>
     <string name="failed">Errore: %1$s</string>
+    <string name="g_saved_power">Codice salvato sul telecomando. Ultima verifica: il tasto Power.</string>
 </resources>

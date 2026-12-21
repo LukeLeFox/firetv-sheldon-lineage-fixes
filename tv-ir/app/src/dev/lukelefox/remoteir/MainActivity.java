@@ -43,7 +43,7 @@ public class MainActivity extends Activity implements Remote.Listener {
 
     private static final int HOME = 0, MANUAL = 1, G_BRAND = 2, G_TEST = 3, G_END = 4;
     private static final IrTable.Key[] GUIDED_ORDER = {
-            IrTable.Key.VOLUME_UP, IrTable.Key.VOLUME_DOWN, IrTable.Key.MUTE, IrTable.Key.POWER};
+            IrTable.Key.VOLUME_UP, IrTable.Key.VOLUME_DOWN, IrTable.Key.MUTE};
 
     private Catalog catalog;
     private Remote remote;
@@ -59,7 +59,11 @@ public class MainActivity extends Activity implements Remote.Listener {
     // guided state
     private final List<IrTable.Key> gKeys = new ArrayList<>();
     private int gStep;
-    private boolean gWaiting, gSaving, gPendingSend;
+    /**
+     * Power is not blasted by the app: switching the TV off sends the Fire TV to standby
+     * and stops the app. The code is saved first, then the user tries the real Power key.
+     */
+    private boolean gWaiting, gSaving, gPendingSend, gPendingSave, gSaveFailed, gPowerStep;
 
     // views shared by all screens
     private FrameLayout body;
@@ -277,7 +281,9 @@ public class MainActivity extends Activity implements Remote.Listener {
         LinearLayout row = new LinearLayout(this);
         yes = button(R.string.yes, v -> answer(true), true);
         no = button(R.string.no, v -> answer(false), false);
-        again = button(R.string.again, v -> sendStep(), false);
+        again = button(R.string.again, v -> {
+            if (gSaveFailed) saveGuided(); else sendStep();
+        }, false);
         for (Button x : new Button[]{yes, no, again}) row.addView(x, margins());
         col.addView(row);
         result = text(16, OK);
@@ -293,10 +299,11 @@ public class MainActivity extends Activity implements Remote.Listener {
         gKeys.clear();
         for (IrTable.Key k : GUIDED_ORDER) if (p.has(k)) gKeys.add(k);
         gStep = 0;
-        gSaving = false;
+        gSaving = gSaveFailed = gPowerStep = false;
+        again.setVisibility(View.VISIBLE);
         title.setText(label(p));
         AppLog.i("guided: " + p.brand + " / " + p.model + " keys " + gKeys);
-        sendStep();
+        if (gKeys.isEmpty()) saveGuided(); else sendStep();
     }
 
     private void sendStep() {
@@ -334,30 +341,62 @@ public class MainActivity extends Activity implements Remote.Listener {
         again.setEnabled(w);
     }
 
+    private void saveGuided() {
+        if (screen != G_TEST) return;
+        gSaving = true;
+        gSaveFailed = false;
+        setWaiting(false);
+        question.setText(R.string.g_saving);
+        keys.setText("");
+        gPendingSave = !remote.isReady();
+        if (gPendingSave) {
+            AppLog.i("guided: save waits for the remote");
+            return;
+        }
+        afterJob = this::showPowerStep;
+        writeProfile();
+    }
+
+    private void showPowerStep() {
+        gSaving = false;
+        if (!profile().has(IrTable.Key.POWER)) {
+            showGuidedEnd(true);
+            return;
+        }
+        gPowerStep = true;
+        keys.setText(R.string.g_saved_power);
+        question.setText(R.string.q_power);
+        again.setVisibility(View.GONE);
+        setWaiting(true);
+        yes.requestFocus();
+    }
+
+    private void nextCode() {
+        if (index + 1 < brand.profiles.size()) {
+            index++;
+            startCode();
+        } else {
+            showGuidedEnd(false);
+        }
+    }
+
     private void answer(boolean worked) {
         if (screen != G_TEST || !gWaiting) return;
         setWaiting(false);
+        if (gPowerStep) {
+            AppLog.i("guided: real Power key -> " + (worked ? "yes" : "no"));
+            if (worked) showGuidedEnd(true); else nextCode();
+            return;
+        }
         IrTable.Key k = gKeys.get(gStep);
         AppLog.i("guided: " + k.id + " -> " + (worked ? "yes" : "no"));
         if (!worked) {
-            if (index + 1 < brand.profiles.size()) {
-                index++;
-                startCode();
-            } else {
-                showGuidedEnd(false);
-            }
+            nextCode();
             return;
         }
         Runnable nextStep = () -> {
             gStep++;
-            if (gStep < gKeys.size()) {
-                sendStep();
-            } else {
-                gSaving = true;
-                question.setText(R.string.g_saving);
-                afterJob = () -> showGuidedEnd(true);
-                writeProfile();
-            }
+            if (gStep < gKeys.size()) sendStep(); else saveGuided();
         };
         if (k == IrTable.Key.MUTE) {
             // the sound is now off: send Mute again to turn it back on
@@ -551,6 +590,7 @@ public class MainActivity extends Activity implements Remote.Listener {
 
     @Override
     public void onRemoteState(int state, String detail) {
+        AppLog.i("remote state " + state + ": " + detail);
         switch (state) {
             case Remote.STATE_CONNECTING: status.setText(R.string.st_connecting); break;
             case Remote.STATE_READY: status.setText(getString(R.string.st_ready, detail)); break;
@@ -565,7 +605,8 @@ public class MainActivity extends Activity implements Remote.Listener {
         if (state == Remote.STATE_READY) {
             runIntent();
             // guided test waiting for the connection (e.g. after a reconnect)
-            if (screen == G_TEST && gPendingSend) sendStep();
+            if (screen == G_TEST && gPendingSave) saveGuided();
+            else if (screen == G_TEST && gPendingSend) sendStep();
         }
     }
 
@@ -587,8 +628,10 @@ public class MainActivity extends Activity implements Remote.Listener {
         if (!ok) {
             result(getString(R.string.failed, what), BAD);
             if (screen == G_TEST) {
+                gSaveFailed = gSaving;
                 gSaving = false;
                 question.setText("");
+                again.setVisibility(View.VISIBLE);
                 again.setEnabled(true);
                 again.requestFocus();
             }
@@ -704,7 +747,7 @@ public class MainActivity extends Activity implements Remote.Listener {
     private void newScreen(int s) {
         screen = s;
         afterJob = null;
-        gWaiting = gSaving = gPendingSend = false;
+        gWaiting = gSaving = gPendingSend = gPendingSave = gSaveFailed = gPowerStep = false;
         activeName = result = title = keys = dbInfo = question = null;
         brandList = null;
         prev = next = testUp = testDown = testPower = write = update = clear = yes = no = again = null;

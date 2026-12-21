@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV IR Control</string>
+    <string name="log">Registro</string>
+    <string name="log_hide">Cerrar registro</string>
+    <string name="log_title">Registro en tiempo real</string>
+    <string name="home">Inicio</string>
+    <string name="back">◀ Atrás</string>
+
+    <string name="on_remote">Perfil de TV en el mando</string>
+    <string name="prof_unknown_yet">leyendo…</string>
+    <string name="prof_none">Sin perfil de TV: Power, volumen y silencio controlan el Fire TV</string>
+    <string name="prof_other">Un perfil escrito por otra app</string>
+    <string name="prof_saved">%1$s</string>
+    <string name="guided">Configuración guiada (recomendada)</string>
+    <string name="guided_sub">Elige la marca: la app prueba el volumen y el silencio, tú dices si la TV respondió y luego compruebas la tecla Power.</string>
+    <string name="manual">Configuración manual</string>
+    <string name="manual_sub">Recorre tú mismo los códigos y guarda el que quieras.</string>
+    <string name="clear">Borrar perfil de TV</string>
+    <string name="clear_sub">Quita los códigos de la TV del mando. El mando sigue emparejado con el Fire TV.</string>
+    <string name="clear_q">¿Quitar el perfil de TV del mando?</string>
+    <string name="clear_msg">Power, volumen y silencio dejarán de controlar la TV. El mando sigue emparejado con el Fire TV.</string>
+    <string name="clear_yes">Quitar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="cleared">Perfil de TV quitado.</string>
+
+    <string name="brands">Marca de TV</string>
+    <string name="pick_brand">Elige la marca de tu TV a la izquierda.</string>
+    <string name="g_pick">Configuración guiada · paso 1: elige la marca de tu TV. Después apunta el mando hacia la TV.</string>
+    <string name="profile_n">Código %1$d de %2$d</string>
+    <string name="prev">◀ Anterior</string>
+    <string name="next">Siguiente ▶</string>
+    <string name="test_up">Probar Vol +</string>
+    <string name="test_down">Probar Vol −</string>
+    <string name="test_power">Probar Power</string>
+    <string name="test_mute">Probar Silencio</string>
+    <string name="write">Funciona: guardar en el mando</string>
+    <string name="hint">Apunta el mando hacia la TV y pulsa «Probar Vol +». Si sube el volumen de la TV, pulsa «Funciona». Si no pasa nada, prueba el código siguiente. La prueba no modifica el mando.</string>
+    <string name="keys">Teclas: %1$s</string>
+
+    <string name="g_step">Código %1$d de %2$d · tecla %3$d de %4$d</string>
+    <string name="g_sending">Enviando… mantén el mando apuntando a la TV.</string>
+    <string name="q_up">¿Ha subido el volumen de la TV?</string>
+    <string name="q_down">¿Ha bajado el volumen de la TV?</string>
+    <string name="q_mute">¿Se ha silenciado la TV? (se volverá a activar el sonido)</string>
+    <string name="q_power">Pulsa la tecla <b>Power</b> del mando: ¿se apaga la TV? Púlsala otra vez para volver a encenderla.</string>
+    <string name="g_saved_power">Código guardado en el mando. Última comprobación: la tecla Power.</string>
+    <string name="yes">Sí</string>
+    <string name="no">No, código siguiente</string>
+    <string name="again">Enviar otra vez</string>
+    <string name="g_saving">Las teclas funcionan. Guardando en el mando…</string>
+    <string name="g_done">¡Listo! El mando ya controla tu TV (%1$s). Si la TV está apagada, enciéndela con la tecla Power del mando.</string>
+    <string name="g_none">Ninguno de los códigos de %1$s ha funcionado. Prueba otra marca o la configuración manual.</string>
+    <string name="other_brand">Otra marca</string>
+
+    <string name="db">Base de datos: %1$d códigos, %2$s (%3$s)</string>
+    <string name="db_builtin">integrada</string>
+    <string name="db_updated">actualizada</string>
+    <string name="update_db">Actualizar base de datos</string>
+    <string name="updating">Descargando los últimos códigos de Flipper-IRDB…</string>
+    <string name="update_ok">Base de datos actualizada: %1$d códigos.</string>
+    <string name="update_fail">Error al actualizar (%1$s). ¿Está el Fire TV conectado a internet? Se mantiene la base anterior.</string>
+    <string name="st_idle">Mando: no conectado</string>
+    <string name="st_connecting">Mando: conectando…</string>
+    <string name="st_ready">Mando: conectado (%1$s)</string>
+    <string name="st_busy">Mando: trabajando (%1$s)…</string>
+    <string name="st_none">No se encontró ningún mando Amazon con IR emparejado. Empareja primero el mando.</string>
+    <string name="st_bt_off">El Bluetooth está apagado.</string>
+    <string name="sent">Enviado. ¿Ha respondido la TV?</string>
+    <string name="saved">Guardado. Power, volumen y silencio del mando ahora controlan la TV.</string>
+    <string name="failed">Error: %1$s</string>
+</resources>

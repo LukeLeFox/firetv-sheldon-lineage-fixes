@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV IR Control</string>
+    <string name="log">Journal</string>
+    <string name="log_hide">Fermer le journal</string>
+    <string name="log_title">Journal en direct</string>
+    <string name="home">Accueil</string>
+    <string name="back">◀ Retour</string>
+
+    <string name="on_remote">Profil TV sur la télécommande</string>
+    <string name="prof_unknown_yet">lecture…</string>
+    <string name="prof_none">Aucun profil TV : Power, volume et muet contrôlent le Fire TV</string>
+    <string name="prof_other">Un profil écrit par une autre application</string>
+    <string name="prof_saved">%1$s</string>
+    <string name="guided">Configuration guidée (recommandée)</string>
+    <string name="guided_sub">Choisis la marque : l\'application essaie le volume et le muet, tu dis si la TV a réagi, puis tu vérifies la touche Power.</string>
+    <string name="manual">Configuration manuelle</string>
+    <string name="manual_sub">Parcours les codes toi-même et enregistre celui que tu veux.</string>
+    <string name="clear">Effacer le profil TV</string>
+    <string name="clear_sub">Retire les codes de la TV de la télécommande. La télécommande reste appairée au Fire TV.</string>
+    <string name="clear_q">Retirer le profil TV de la télécommande ?</string>
+    <string name="clear_msg">Power, volume et muet ne contrôleront plus la TV. La télécommande reste appairée au Fire TV.</string>
+    <string name="clear_yes">Retirer</string>
+    <string name="cancel">Annuler</string>
+    <string name="cleared">Profil TV retiré.</string>
+
+    <string name="brands">Marque de la TV</string>
+    <string name="pick_brand">Choisis la marque de ta TV à gauche.</string>
+    <string name="g_pick">Configuration guidée · étape 1 : choisis la marque de ta TV. Puis pointe la télécommande vers la TV.</string>
+    <string name="profile_n">Code %1$d sur %2$d</string>
+    <string name="prev">◀ Précédent</string>
+    <string name="next">Suivant ▶</string>
+    <string name="test_up">Tester Vol +</string>
+    <string name="test_down">Tester Vol −</string>
+    <string name="test_power">Tester Power</string>
+    <string name="test_mute">Tester Muet</string>
+    <string name="write">Ça marche : enregistrer sur la télécommande</string>
+    <string name="hint">Pointe la télécommande vers la TV et appuie sur « Tester Vol + ». Si le volume de la TV monte, appuie sur « Ça marche ». Sinon, essaie le code suivant. Le test ne modifie pas la télécommande.</string>
+    <string name="keys">Touches : %1$s</string>
+
+    <string name="g_step">Code %1$d sur %2$d · touche %3$d sur %4$d</string>
+    <string name="g_sending">Envoi… garde la télécommande pointée vers la TV.</string>
+    <string name="q_up">Le volume de la TV a-t-il monté ?</string>
+    <string name="q_down">Le volume de la TV a-t-il baissé ?</string>
+    <string name="q_mute">Le son de la TV s\'est-il coupé ? (il sera rétabli)</string>
+    <string name="q_power">Appuie sur la touche <b>Power</b> de la télécommande : la TV s\'éteint-elle ? Appuie de nouveau pour la rallumer.</string>
+    <string name="g_saved_power">Code enregistré sur la télécommande. Dernière vérification : la touche Power.</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non, code suivant</string>
+    <string name="again">Renvoyer</string>
+    <string name="g_saving">Les touches fonctionnent. Enregistrement sur la télécommande…</string>
+    <string name="g_done">Terminé ! La télécommande contrôle maintenant ta TV (%1$s). Si la TV est éteinte, allume-la avec la touche Power de la télécommande.</string>
+    <string name="g_none">Aucun des codes %1$s n\'a fonctionné. Essaie une autre marque ou la configuration manuelle.</string>
+    <string name="other_brand">Autre marque</string>
+
+    <string name="db">Base de données : %1$d codes, %2$s (%3$s)</string>
+    <string name="db_builtin">intégrée</string>
+    <string name="db_updated">mise à jour</string>
+    <string name="update_db">Mettre à jour la base</string>
+    <string name="updating">Téléchargement des derniers codes Flipper-IRDB…</string>
+    <string name="update_ok">Base mise à jour : %1$d codes.</string>
+    <string name="update_fail">Échec de la mise à jour (%1$s). Le Fire TV est-il en ligne ? L\'ancienne base est conservée.</string>
+    <string name="st_idle">Télécommande : non connectée</string>
+    <string name="st_connecting">Télécommande : connexion…</string>
+    <string name="st_ready">Télécommande : connectée (%1$s)</string>
+    <string name="st_busy">Télécommande : en cours (%1$s)…</string>
+    <string name="st_none">Aucune télécommande Amazon avec IR appairée. Appaire d\'abord la télécommande.</string>
+    <string name="st_bt_off">Le Bluetooth est désactivé.</string>
+    <string name="sent">Envoyé. La TV a-t-elle réagi ?</string>
+    <string name="saved">Enregistré. Power, volume et muet de la télécommande contrôlent maintenant la TV.</string>
+    <string name="failed">Erreur : %1$s</string>
+</resources>
