@@ -1,3 +1,7 @@
 dist/
+build/
 *.so
+*.keystore
+*.jks
+r8.jar
 __pycache__/

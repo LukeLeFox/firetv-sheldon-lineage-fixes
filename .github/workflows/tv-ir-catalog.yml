@@ -1,0 +1,47 @@
+# Rebuilds the TV IR code catalog from Flipper-IRDB and publishes it as the
+# asset of the "tv-ir-catalog" release, where the app's "Update database"
+# button downloads it from.
+name: TV IR catalog
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"   # every Monday
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the TVs folder of Flipper-IRDB
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/Lucaslhm/Flipper-IRDB.git irdb
+          git -C irdb sparse-checkout set TVs
+          echo "IRDB=$(git -C irdb rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Skip when Flipper-IRDB did not change
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old=$(gh release view tv-ir-catalog --json body --jq .body 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -1 || true)
+          if [ "$old" = "$IRDB" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and publish
+        if: steps.check.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I tv-ir/tools/build_catalog.py irdb/TVs catalog.json.gz "$IRDB" | tee stats.txt
+          notes="TV IR codes for the TV IR Control app: $(cat stats.txt). Built from Lucaslhm/Flipper-IRDB (CC0-1.0) commit $IRDB. Not an app release: the APK is in the latest vX release."
+          if ! gh release view tv-ir-catalog >/dev/null 2>&1; then
+            gh release create tv-ir-catalog --title "TV IR catalog (auto-updated)" --notes "$notes" --latest=false
+          fi
+          gh release edit tv-ir-catalog --notes "$notes" --latest=false
+          gh release upload tv-ir-catalog catalog.json.gz --clobber

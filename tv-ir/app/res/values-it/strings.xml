@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV IR Control</string>
+    <string name="brands">Marca TV</string>
+    <string name="pick_brand">Scegli la marca della TV a sinistra.</string>
+    <string name="profile_n">Codice %1$d di %2$d</string>
+    <string name="prev">◀ Precedente</string>
+    <string name="next">Successivo ▶</string>
+    <string name="test_up">Prova Vol +</string>
+    <string name="test_down">Prova Vol −</string>
+    <string name="test_power">Prova Power</string>
+    <string name="write">Funziona: salva sul telecomando</string>
+    <string name="hint">Premi “Prova Vol +” puntando il telecomando verso la TV. Se il volume della TV sale, premi “Funziona”. Se non succede nulla, prova il codice successivo. La prova non modifica il telecomando.</string>
+    <string name="keys">Tasti: %1$s</string>
+    <string name="active">Sul telecomando: %1$s</string>
+    <string name="active_none">Sul telecomando: nessun codice TV</string>
+    <string name="active_other">Sul telecomando: una tabella di un\'altra app</string>
+    <string name="db">Database: %1$d codici, %2$s (%3$s)</string>
+    <string name="db_builtin">integrato</string>
+    <string name="db_updated">aggiornato</string>
+    <string name="update_db">Aggiorna database</string>
+    <string name="updating">Scarico gli ultimi codici di Flipper-IRDB…</string>
+    <string name="update_ok">Database aggiornato: %1$d codici.</string>
+    <string name="update_fail">Aggiornamento fallito (%1$s). La Fire TV è in rete? Resta il database precedente.</string>
+    <string name="st_idle">Telecomando: non collegato</string>
+    <string name="st_connecting">Telecomando: collegamento…</string>
+    <string name="st_ready">Telecomando: collegato (%1$s)</string>
+    <string name="st_busy">Telecomando: in corso (%1$s)…</string>
+    <string name="st_none">Nessun telecomando Amazon con IR associato. Associa prima il telecomando.</string>
+    <string name="st_bt_off">Il Bluetooth è spento.</string>
+    <string name="sent">Inviato. La TV ha reagito?</string>
+    <string name="saved">Salvato. Power, volume e muto del telecomando ora comandano la TV.</string>
+    <string name="failed">Errore: %1$s</string>
+</resources>
