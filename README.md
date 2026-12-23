@@ -1,8 +1,12 @@
-# Fire TV Stick Lite (sheldon) — LineageOS 18.1 fixes
+# Fire TV Stick 3rd Gen (sheldonp) — LineageOS 18.1 fixes
 
 **[English](#english) · [Italiano](#italiano)** · Web: <https://lukelefox.github.io/firetv-sheldon-lineage-fixes/>
 
-Fixes for a Fire TV Stick Lite running LineageOS 18.1:
+Fixes for a Fire TV Stick 3rd Gen running LineageOS 18.1:
+
+> Correction, 2026-12-23: earlier versions of this page called the test device a
+> Stick Lite. It is a **Fire TV Stick 3rd Gen (sheldonp)**. The ROM is called
+> `sheldon` on both models. Nothing here has been tested on a Lite.
 
 | | what | folder | download |
 |---|---|---|---|
@@ -16,7 +20,7 @@ Fixes for a Fire TV Stick Lite running LineageOS 18.1:
 
 ### 1. Remote reconnect fix
 
-On an unlocked **Fire TV Stick Lite (sheldon)** running **LineageOS 18.1**, the
+On an unlocked **Fire TV Stick 3rd Gen (sheldonp)** running **LineageOS 18.1**, the
 Amazon Bluetooth remote (tested with model **P4C6EN**) pairs fine, works for a
 few minutes, and then never reconnects after a reboot. This fix solves it
 with a 6-byte patch to the Bluetooth stack (`/system/lib/libbluetooth.so`),
@@ -56,7 +60,7 @@ local IRK, and the remote rejects it again.
 
 #### Requirements
 
-- Fire TV Stick Lite **sheldon**, unlocked (kamakiri / amonet) with **TWRP**
+- Fire TV Stick 3rd Gen **sheldonp**, unlocked (kamakiri / amonet) with **TWRP**
 - **exactly** `lineage-18.1-20220925-UNOFFICIAL-sheldon`. Both zips check the
   SHA-256 of `libbluetooth.so` and refuse to touch anything else:
   - original: `35f1c9e865236a488575929dae4f2f3236ab17e51c4a8f392619e662b656f0d5`
@@ -116,7 +120,7 @@ python3 remote-fix/tools/patch_privacy.py libbluetooth.so libbluetooth.so.patche
 
 #### Tested on
 
-Fire TV Stick Lite (sheldon), TWRP 3.6.1_9-0 (amonet), LineageOS
+Fire TV Stick 3rd Gen (sheldonp), TWRP 3.6.1_9-0 (amonet), LineageOS
 18.1-20220925-UNOFFICIAL-sheldon, Amazon remote P4C6EN: patch through the zip,
 install, uninstall and reinstall, five reboots with automatic reconnection.
 
@@ -215,7 +219,7 @@ No Gradle: `aapt`, `javac`, D8 (from `r8.jar`), `zipalign` and `apksigner`.
 
 #### Tested on
 
-Fire TV Stick Lite (sheldon), LineageOS 18.1-20220925, Amazon remote P4C6EN,
+Fire TV Stick 3rd Gen (sheldonp), LineageOS 18.1-20220925, Amazon remote P4C6EN,
 LG 22LD358-ZA TV: test, save, then Power, Volume and Mute from the remote.
 
 ### 3. adb lockdown
@@ -278,7 +282,11 @@ endorsed by Amazon. Use at your own risk.
 
 ### 1. Fix della riconnessione del telecomando
 
-Su una **Fire TV Stick Lite (sheldon)** sbloccata con **LineageOS 18.1**, il
+> Correzione, 2026-12-23: le versioni precedenti di questa pagina indicavano una
+> Stick Lite. Il dispositivo di prova è una **Fire TV Stick 3ª gen (sheldonp)**.
+> La ROM si chiama `sheldon` su entrambi i modelli. Nulla è stato provato su una Lite.
+
+Su una **Fire TV Stick 3rd Gen (sheldonp)** sbloccata con **LineageOS 18.1**, il
 telecomando Bluetooth Amazon (provato con il modello **P4C6EN**) si accoppia,
 funziona per qualche minuto e poi, dopo un riavvio, non si riconnette più.
 Questa parte lo risolve con una patch di 6 byte allo stack Bluetooth
@@ -318,7 +326,7 @@ l'IRK locale, e il telecomando lo rifiuta di nuovo.
 
 #### Requisiti
 
-- Fire TV Stick Lite **sheldon**, sbloccata (kamakiri / amonet) con **TWRP**
+- Fire TV Stick 3rd Gen **sheldonp**, sbloccata (kamakiri / amonet) con **TWRP**
 - **esattamente** `lineage-18.1-20220925-UNOFFICIAL-sheldon`. Entrambi gli zip
   controllano lo SHA-256 di `libbluetooth.so` e non toccano nient'altro:
   - originale: `35f1c9e865236a488575929dae4f2f3236ab17e51c4a8f392619e662b656f0d5`
@@ -380,7 +388,7 @@ python3 remote-fix/tools/patch_privacy.py libbluetooth.so libbluetooth.so.patche
 
 #### Testato su
 
-Fire TV Stick Lite (sheldon), TWRP 3.6.1_9-0 (amonet), LineageOS
+Fire TV Stick 3rd Gen (sheldonp), TWRP 3.6.1_9-0 (amonet), LineageOS
 18.1-20220925-UNOFFICIAL-sheldon, telecomando Amazon P4C6EN: patch tramite zip,
 installazione, disinstallazione e reinstallazione, cinque riavvii con
 riconnessione automatica.
@@ -486,7 +494,7 @@ Niente Gradle: `aapt`, `javac`, D8 (da `r8.jar`), `zipalign` e `apksigner`.
 
 #### Testato su
 
-Fire TV Stick Lite (sheldon), LineageOS 18.1-20220925, telecomando Amazon
+Fire TV Stick 3rd Gen (sheldonp), LineageOS 18.1-20220925, telecomando Amazon
 P4C6EN, TV LG 22LD358-ZA: prova, salvataggio, poi Power, Volume e Muto dal
 telecomando.
 
