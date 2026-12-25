@@ -1,15 +1,15 @@
 # [WIP] LineageOS 22.2 (Android 15) for Fire TV Stick 3rd Gen / Lite (sheldonp / sheldon)
 
-**A debug pre-release is available for testers:** [download, requirements and warnings](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/releases/tag/debug-22.2-20261223). The port now has [its own repository](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2), with sources, build steps, known issues and installation guide. **That repository is the up-to-date reference**; this page is an overview.
+**A debug pre-release is available for testers:** [download, requirements and warnings](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/releases/tag/debug-22.2-20261224), the first with SELinux enforcing. The port now has [its own repository](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2), with sources, build steps, known issues and installation guide. **That repository is the up-to-date reference**; this page is an overview.
 
-The build is meant for people who can recover from a device that does not boot. Testers with a **Fire TV Stick Lite (sheldon)** are especially welcome: nobody has run it on that model yet.
+The build is meant for people who can recover from a device that does not boot. Testers with a **Fire TV Stick Lite (sheldon)** are especially welcome: there is [one report](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) so far, on the previous build.
 
 ## Please read first
 
-- **Tested on one device only:** my own Fire TV Stick 3rd Gen (**sheldonp**), with my own remote, on my own TV and Wi-Fi, at home. Nobody else has run it.
-- **Never tested on the Lite (sheldon).** The package accepts both models, but that is not proof that it works on both.
+- **Tested on one device only:** my own Fire TV Stick 3rd Gen (**sheldonp**), with my own remote, on my own TV and Wi-Fi, at home.
+- **I have no Lite (sheldon) to test on.** [One user reports](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) that the previous build (2026-12-23, SELinux permissive) boots on it and that the remote works, with slow YouTube playback. There is no report of the current build on a Lite yet.
 - **Built with AI assistance:** I used **Claude Code** (Anthropic) for much of the porting, debugging and documentation. I flash and test the builds on my device. No other developer has reviewed the code yet, and reviews are welcome.
-- **Development build, not a daily driver:** SELinux is **permissive**, it is `userdebug`, and signed with public test keys. USB debugging is off by default. Don't rely on it for security.
+- **Development build, not a daily driver:** it is `userdebug` and signed with public test keys. SELinux is enforcing since the 2026-12-24 build, with little use so far. USB debugging is off by default. Don't rely on it for security.
 - Unlocking and flashing can **permanently brick** your device. You do it at your own risk.
 - Unofficial project, not affiliated with or endorsed by LineageOS, Amazon or Anthropic.
 
@@ -20,7 +20,8 @@ Checked across several development builds; not every item has been repeated on t
 - Boot, setup, Wi-Fi, sound during video playback
 - Amazon remote over Bluetooth: pairing, and reconnecting after a reboot without pairing again
 - Hardware video decoding: H.264 and VP9 at 1080p
-- YouTube, SmartTube, Netflix, Disney+ and Prime Video (short playback tests, root ADB off)
+- SmartTube (1 hour) and Disney+ (78 minutes), with SELinux enforcing and root ADB off
+- YouTube, Netflix and Prime Video, in shorter tests, root ADB off
 - TV standby and wake-up
 - zram and the preinstalled system code optimisations
 
@@ -29,10 +30,12 @@ Checked across several development builds; not every item has been repeated on t
 - **Possible kernel panic in the Wi-Fi driver.** If the access point rejected the first connection attempt, the device could reboot about 40 seconds after boot. Seen twice. The pre-release includes a fix, but it is **not proven**: the situation has not come up again since. An earlier version of this page said that no build would be shared before this was fixed; the pre-release is shared with this limit stated.
 - `wpa_supplicant` crashes when Wi-Fi is turned off and during shutdown, with no visible effect so far.
 - **Netflix and Disney+ refuse to play while root ADB is active.** Turning root off fixes it here; plain USB debugging is fine.
-- There is a first SELinux policy for this device, but the build is still permissive. Enforcing has never been tried.
+- SELinux enforcing is new, and a feature nobody has tried may be blocked. [Details and limits](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/blob/main/docs/SELINUX.md).
+- The video codec service crashed once at boot and restarted by itself.
+- Slow, laggy YouTube playback, and a bootloop with Magisk 31.1 (30.7 works), both [reported by one user](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) on a Lite with the previous build. Not investigated yet.
 - The hardened memory allocator (Scudo) is replaced by jemalloc, to work with the old vendor libraries.
 - The 4.4 kernel lacks features that Android 15 expects, and reports a newer version to part of the system so that networking can start.
-- Not tested: HDMI-CEC, full-length films, long uptime, other Bluetooth devices.
+- Not tested by me: HDMI-CEC, long Netflix and Prime Video sessions, long uptime, other Bluetooth devices, Magisk.
 
 ## Looking for testers
 
@@ -42,9 +45,10 @@ Read the [installation guide](https://github.com/LukeLeFox/firetv-sheldon-lineag
 2. current system (Fire OS version, LineageOS 18.1 / 20, /e/OS);
 3. whether the bootloader is already unlocked and TWRP works;
 4. remote model, and TV or soundbar if you can test CEC;
-5. whether you have a Linux PC and have already recovered this device with kamakiri.
+5. whether you use Magisk or another root;
+6. whether you have a Linux PC and have already recovered this device with kamakiri.
 
-**Please don't unlock a device just for this.** This is a debug build with SELinux permissive and root available through ADB, meant for people who can recover from a bootloop and send logs. Logs can contain MAC addresses, serial numbers and network names: remove them before sharing.
+**Please don't unlock a device just for this.** This is a debug build with root available through ADB, meant for people who can recover from a bootloop and send logs. Logs can contain MAC addresses, serial numbers and network names: remove them before sharing.
 
 ## Guides for unlocking and recovery
 
@@ -94,7 +98,7 @@ If I missed or misattributed anything, tell me and I will correct it.
 
 ## Next steps
 
-1. Confirm the Wi-Fi fix, and test the Lite.
+1. Confirm the Wi-Fi fix, and collect more reports from the Lite.
 2. Longer stability tests.
-3. Move SELinux towards enforcing.
+3. Confirm SELinux enforcing in long-term use.
 4. Builds signed with private keys.
