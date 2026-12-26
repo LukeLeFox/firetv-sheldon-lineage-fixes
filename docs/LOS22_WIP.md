@@ -2,12 +2,12 @@
 
 **A debug pre-release is available for testers:** [download, requirements and warnings](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/releases/tag/debug-22.2-20261224), the first with SELinux enforcing. The port now has [its own repository](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2), with sources, build steps, known issues and installation guide. **That repository is the up-to-date reference**; this page is an overview.
 
-The build is meant for people who can recover from a device that does not boot. Testers with a **Fire TV Stick Lite (sheldon)** are especially welcome: there is [one report](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) so far, on the previous build.
+The build is meant for people who can recover from a device that does not boot. Testers with a **Fire TV Stick Lite (sheldon)** are especially welcome: there is only one tester so far ([1](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1), [2](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/2)).
 
 ## Please read first
 
 - **Tested on one device only:** my own Fire TV Stick 3rd Gen (**sheldonp**), with my own remote, on my own TV and Wi-Fi, at home.
-- **I have no Lite (sheldon) to test on.** [One user reports](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) that the previous build (2026-12-23, SELinux permissive) boots on it and that the remote works, with slow YouTube playback. There is no report of the current build on a Lite yet.
+- **I have no Lite (sheldon) to test on.** [One user reports](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) that the previous build (2026-12-23, SELinux permissive) boots on it and that the remote works, with slow YouTube playback. The same user sent [a second report](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/2) with SELinux enforcing: the basic functions pass, streaming apps were not tested, and there may have been an unexplained restart. I have not seen the logs and the build date is not confirmed.
 - **Built with AI assistance:** I used **Claude Code** (Anthropic) for much of the porting, debugging and documentation. I flash and test the builds on my device. No other developer has reviewed the code yet, and reviews are welcome.
 - **Development build, not a daily driver:** it is `userdebug` and signed with public test keys. SELinux is enforcing since the 2026-12-24 build, with little use so far. USB debugging is off by default. Don't rely on it for security.
 - Unlocking and flashing can **permanently brick** your device. You do it at your own risk.
@@ -20,9 +20,9 @@ Checked across several development builds; not every item has been repeated on t
 - Boot, setup, Wi-Fi, sound during video playback
 - Amazon remote over Bluetooth: pairing, and reconnecting after a reboot without pairing again
 - Hardware video decoding: H.264 and VP9 at 1080p
-- SmartTube (1 hour) and Disney+ (78 minutes), with SELinux enforcing and root ADB off
-- YouTube, Netflix and Prime Video, in shorter tests, root ADB off
-- TV standby and wake-up
+- Netflix (1 h 55 min), Disney+ (78 minutes) and SmartTube (1 hour), with SELinux enforcing and root ADB off
+- YouTube and Prime Video, in shorter tests, root ADB off
+- TV standby (42 minutes) and wake-up
 - zram and the preinstalled system code optimisations
 
 ## Known issues
@@ -35,7 +35,7 @@ Checked across several development builds; not every item has been repeated on t
 - Slow, laggy YouTube playback, and a bootloop with Magisk 31.1 (30.7 works), both [reported by one user](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) on a Lite with the previous build. Not investigated yet.
 - The hardened memory allocator (Scudo) is replaced by jemalloc, to work with the old vendor libraries.
 - The 4.4 kernel lacks features that Android 15 expects, and reports a newer version to part of the system so that networking can start.
-- Not tested by me: HDMI-CEC, long Netflix and Prime Video sessions, long uptime, other Bluetooth devices, Magisk.
+- Not tested by me: HDMI-CEC apart from standby, long Prime Video sessions, a night in standby, days of uptime, other Bluetooth devices, Magisk.
 
 ## Looking for testers
 
