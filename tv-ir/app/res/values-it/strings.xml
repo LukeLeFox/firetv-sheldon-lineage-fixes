@@ -69,4 +69,19 @@
     <string name="saved">Salvato. Power, volume e muto del telecomando ora comandano la TV.</string>
     <string name="failed">Errore: %1$s</string>
     <string name="g_saved_power">Codice salvato sul telecomando. Ultima verifica: il tasto Power.</string>
+
+    <string name="ab">Tasti rapidi</string>
+    <string name="ab_sub">Scegli quale app aprono i tasti Netflix, Prime Video e gli altri del telecomando.</string>
+    <string name="ab_press">Premi un tasto rapido del telecomando, poi scegli l\'app da aprire.</string>
+    <string name="ab_on">Attivo: i tasti qui sotto aprono la loro app.</string>
+    <string name="ab_off">Non ancora attivo: accendi “TV IR Control: tasti rapidi” nelle impostazioni di accessibilità.</string>
+    <string name="ab_enable">Attiva nelle impostazioni</string>
+    <string name="ab_settings">Impostazioni di accessibilità</string>
+    <string name="ab_row">Tasto %1$s  →  %2$s</string>
+    <string name="ab_n">n. %1$d</string>
+    <string name="ab_pick">Tasto %1$s: quale app apre?</string>
+    <string name="ab_none">Nessuna</string>
+    <string name="ab_missing">App non installata: %1$s</string>
+    <string name="ks_label">TV IR Control: tasti rapidi</string>
+    <string name="ks_desc">Apre l\'app che hai scelto quando premi un tasto rapido del telecomando. Agisce solo su quei tasti e non può leggere lo schermo.</string>
 </resources>

@@ -69,4 +69,19 @@
     <string name="saved">Saved. Power, volume and mute on the remote now control the TV.</string>
     <string name="failed">Failed: %1$s</string>
     <string name="g_saved_power">Code saved on the remote. Last check: the Power key.</string>
+
+    <string name="ab">App buttons</string>
+    <string name="ab_sub">Choose which app the Netflix, Prime Video and other buttons of the remote open.</string>
+    <string name="ab_press">Press an app button on the remote, then choose the app it opens.</string>
+    <string name="ab_on">Active: the buttons below open their app.</string>
+    <string name="ab_off">Not active yet: turn on “TV IR Control: app buttons” in the accessibility settings.</string>
+    <string name="ab_enable">Turn on in the settings</string>
+    <string name="ab_settings">Accessibility settings</string>
+    <string name="ab_row">%1$s button  →  %2$s</string>
+    <string name="ab_n">No. %1$d</string>
+    <string name="ab_pick">%1$s button: which app does it open?</string>
+    <string name="ab_none">Nothing</string>
+    <string name="ab_missing">App not installed: %1$s</string>
+    <string name="ks_label">TV IR Control: app buttons</string>
+    <string name="ks_desc">Opens the app you chose when you press an app button on the remote. It only acts on those buttons and cannot read the screen.</string>
 </resources>

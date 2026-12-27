@@ -69,4 +69,19 @@
     <string name="sent">Enviado. ¿Ha respondido la TV?</string>
     <string name="saved">Guardado. Power, volumen y silencio del mando ahora controlan la TV.</string>
     <string name="failed">Error: %1$s</string>
+
+    <string name="ab">Botones de apps</string>
+    <string name="ab_sub">Elige qué app abren los botones Netflix, Prime Video y otros del mando.</string>
+    <string name="ab_press">Pulsa un botón de app del mando y elige la app que abre.</string>
+    <string name="ab_on">Activo: los botones de abajo abren su app.</string>
+    <string name="ab_off">Aún no está activo: activa «TV IR Control: botones de apps» en los ajustes de accesibilidad.</string>
+    <string name="ab_enable">Activar en los ajustes</string>
+    <string name="ab_settings">Ajustes de accesibilidad</string>
+    <string name="ab_row">Botón %1$s  →  %2$s</string>
+    <string name="ab_n">n.º %1$d</string>
+    <string name="ab_pick">Botón %1$s: ¿qué app abre?</string>
+    <string name="ab_none">Ninguna</string>
+    <string name="ab_missing">App no instalada: %1$s</string>
+    <string name="ks_label">TV IR Control: botones de apps</string>
+    <string name="ks_desc">Abre la app que elegiste al pulsar un botón de app del mando. Solo actúa sobre esos botones y no puede leer la pantalla.</string>
 </resources>

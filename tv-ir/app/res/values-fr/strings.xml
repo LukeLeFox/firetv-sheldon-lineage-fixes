@@ -69,4 +69,19 @@
     <string name="sent">Envoyé. La TV a-t-elle réagi ?</string>
     <string name="saved">Enregistré. Power, volume et muet de la télécommande contrôlent maintenant la TV.</string>
     <string name="failed">Erreur : %1$s</string>
+
+    <string name="ab">Touches d\'applications</string>
+    <string name="ab_sub">Choisis quelle application ouvrent les touches Netflix, Prime Video et autres de la télécommande.</string>
+    <string name="ab_press">Appuie sur une touche d\'application de la télécommande, puis choisis l\'application.</string>
+    <string name="ab_on">Actif : les touches ci-dessous ouvrent leur application.</string>
+    <string name="ab_off">Pas encore actif : active « TV IR Control : touches d\'applications » dans les réglages d\'accessibilité.</string>
+    <string name="ab_enable">Activer dans les réglages</string>
+    <string name="ab_settings">Réglages d\'accessibilité</string>
+    <string name="ab_row">Touche %1$s  →  %2$s</string>
+    <string name="ab_n">n° %1$d</string>
+    <string name="ab_pick">Touche %1$s : quelle application ouvre-t-elle ?</string>
+    <string name="ab_none">Aucune</string>
+    <string name="ab_missing">Application non installée : %1$s</string>
+    <string name="ks_label">TV IR Control : touches d\'applications</string>
+    <string name="ks_desc">Ouvre l\'application choisie quand tu appuies sur une touche d\'application de la télécommande. N\'agit que sur ces touches et ne peut pas lire l\'écran.</string>
 </resources>

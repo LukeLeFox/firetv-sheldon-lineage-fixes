@@ -2,6 +2,8 @@ package dev.lukelefox.remoteir;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -9,11 +11,13 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.SpannableString;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -32,16 +36,16 @@ import java.util.UUID;
  * Screens: home, guided setup (brand, then key-by-key test), manual setup.
  * The live log opens on request from the header.
  *
- * Scriptable over adb (used for testing):
- *   am start -n dev.lukelefox.remoteir/.MainActivity --es action ACTION [--es brand LG --ei index 0]
- *   ACTION = test | write | inventory | clear | guided | yes | no | manual | home | log
+ * Scriptable over adb only (the .Script alias needs a permission that apps cannot get):
+ *   am start -n dev.lukelefox.remoteir/.Script --es action ACTION [--es brand LG --ei index 0]
+ *   ACTION = test | write | inventory | clear | guided | yes | no | manual | home | buttons | log
  */
 public class MainActivity extends Activity implements Remote.Listener {
 
     private static final int BG = 0xFF101418, PANEL = 0xFF1A2027, ACCENT = 0xFFF0A030,
             TEXT = 0xFFE8ECF0, DIM = 0xFF9AA5B1, OK = 0xFF6BD18A, BAD = 0xFFF07A7A;
 
-    private static final int HOME = 0, MANUAL = 1, G_BRAND = 2, G_TEST = 3, G_END = 4;
+    private static final int HOME = 0, MANUAL = 1, G_BRAND = 2, G_TEST = 3, G_END = 4, BUTTONS = 5;
     private static final IrTable.Key[] GUIDED_ORDER = {
             IrTable.Key.VOLUME_UP, IrTable.Key.VOLUME_DOWN, IrTable.Key.MUTE};
 
@@ -93,14 +97,44 @@ public class MainActivity extends Activity implements Remote.Listener {
         remote = new Remote(this, this);
         buildFrame();
         showHome();
-        pendingIntent = getIntent();
+        pendingIntent = b == null ? script(getIntent()) : null;
     }
 
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        pendingIntent = i;
+        pendingIntent = script(i);
         runIntent();
+    }
+
+    /** Actions can write to the remote: only accept them through the protected alias. */
+    private Intent script(Intent i) {
+        ComponentName c = i == null ? null : i.getComponent();
+        return c != null && c.getClassName().equals(getPackageName() + ".Script") ? i : null;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        KeyService.learning = screen == BUTTONS;
+        if (screen == BUTTONS) showButtons(); // back from the settings
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        KeyService.learning = false;
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (screen == BUTTONS && AppButtons.isAppButton(e)) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                pickApp(e.getScanCode(), AppButtons.printedName(e));
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     @Override
@@ -135,6 +169,7 @@ public class MainActivity extends Activity implements Remote.Listener {
         if (i == null || i.getStringExtra("action") == null) return;
         String a = i.getStringExtra("action");
         boolean uiOnly = "manual".equals(a) || "home".equals(a) || "log".equals(a)
+                || "buttons".equals(a)
                 || ("guided".equals(a) && i.getStringExtra("brand") == null);
         if (!uiOnly && !remote.isReady()) return;
         pendingIntent = null;
@@ -152,6 +187,7 @@ public class MainActivity extends Activity implements Remote.Listener {
             case "no": answer(false); break;
             case "manual": showManual(); break;
             case "home": showHome(); break;
+            case "buttons": showButtons(); break;
             case "log": toggleLog(); break;
             default: break;
         }
@@ -175,9 +211,10 @@ public class MainActivity extends Activity implements Remote.Listener {
         Button g = bigButton(R.string.guided, R.string.guided_sub, v -> showGuidedBrands(), true);
         Button m = bigButton(R.string.manual, R.string.manual_sub, v -> showManual(), false);
         clear = bigButton(R.string.clear, R.string.clear_sub, v -> confirmClear(), false);
-        for (Button x : new Button[]{g, m, clear}) {
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-            p.setMargins(0, 0, dp(16), 0);
+        Button a = bigButton(R.string.ab, R.string.ab_sub, v -> showButtons(), false);
+        for (Button x : new Button[]{g, m, a, clear}) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+            p.setMargins(0, 0, dp(12), 0);
             row.addView(x, p);
         }
         col.addView(row);
@@ -190,7 +227,9 @@ public class MainActivity extends Activity implements Remote.Listener {
         LinearLayout row2 = new LinearLayout(this);
         row2.setGravity(Gravity.CENTER_VERTICAL);
         update = button(R.string.update_db, v -> updateDb(), false);
-        row2.addView(update, margins());
+        LinearLayout.LayoutParams up = margins();
+        up.bottomMargin = 0; // centered: a bottom margin would cut the button at the top
+        row2.addView(update, up);
         dbInfo = text(13, DIM);
         row2.addView(dbInfo);
         col.addView(row2);
@@ -498,6 +537,73 @@ public class MainActivity extends Activity implements Remote.Listener {
         refreshButtons();
     }
 
+    // ----------------------------------------------------------- app buttons
+
+    private void showButtons() {
+        newScreen(BUTTONS);
+        KeyService.learning = true;
+        LinearLayout col = column();
+        TextView h = text(20, TEXT);
+        h.setText(R.string.ab_press);
+        col.addView(h);
+
+        boolean on = AppButtons.serviceEnabled(this);
+        TextView st = text(15, on ? OK : BAD);
+        st.setText(on ? R.string.ab_on : R.string.ab_off);
+        col.addView(st);
+        Button enable = button(on ? R.string.ab_settings : R.string.ab_enable, v -> openAccessibility(), !on);
+        col.addView(enable, margins());
+
+        ScrollView sc = new ScrollView(this);
+        LinearLayout list = column();
+        for (int scan : AppButtons.saved(this)) {
+            Button b = button(R.string.ab, v -> pickApp(scan, AppButtons.name(this, scan)), false);
+            b.setText(getString(R.string.ab_row, buttonName(scan, AppButtons.name(this, scan)),
+                    AppButtons.appLabel(this, AppButtons.target(this, scan))));
+            list.addView(b, margins());
+        }
+        sc.addView(list);
+        col.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+        result = text(15, DIM);
+        col.addView(result);
+        col.addView(button(R.string.back, v -> showHome(), false), margins());
+        setBody(col);
+        enable.requestFocus();
+    }
+
+    private String buttonName(int scan, String name) {
+        return name != null ? name : getString(R.string.ab_n, scan);
+    }
+
+    private void pickApp(int scan, String name) {
+        List<AppButtons.App> apps = AppButtons.installed(this);
+        CharSequence[] items = new CharSequence[apps.size() + 1];
+        items[0] = getString(R.string.ab_none);
+        String now = AppButtons.target(this, scan);
+        int sel = 0;
+        for (int i = 0; i < apps.size(); i++) {
+            items[i + 1] = apps.get(i).label;
+            if (apps.get(i).pkg.equals(now)) sel = i + 1;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.ab_pick, buttonName(scan, name)))
+                .setSingleChoiceItems(items, sel, (d, i) -> {
+                    AppButtons.set(this, scan, name, i == 0 ? null : apps.get(i - 1).pkg);
+                    d.dismiss();
+                    if (screen == BUTTONS) showButtons();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void openAccessibility() {
+        try {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        } catch (ActivityNotFoundException e) {
+            result(getString(R.string.failed, e.getMessage()), BAD);
+        }
+    }
+
     // ----------------------------------------------------------- shared logic
 
     private void selectBrand(String name, int idx) {
@@ -746,6 +852,7 @@ public class MainActivity extends Activity implements Remote.Listener {
     /** Called first by every screen builder: forgets the views of the old screen. */
     private void newScreen(int s) {
         screen = s;
+        KeyService.learning = false;
         afterJob = null;
         gWaiting = gSaving = gPendingSend = gPendingSave = gSaveFailed = gPowerStep = false;
         activeName = result = title = keys = dbInfo = question = null;

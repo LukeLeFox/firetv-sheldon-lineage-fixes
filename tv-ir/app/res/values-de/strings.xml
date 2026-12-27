@@ -69,4 +69,19 @@
     <string name="sent">Gesendet. Hat der Fernseher reagiert?</string>
     <string name="saved">Gespeichert. Power, Lautstärke und Stumm der Fernbedienung steuern jetzt den Fernseher.</string>
     <string name="failed">Fehler: %1$s</string>
+
+    <string name="ab">App-Tasten</string>
+    <string name="ab_sub">Wähle, welche App die Tasten Netflix, Prime Video und andere der Fernbedienung öffnen.</string>
+    <string name="ab_press">Drücke eine App-Taste auf der Fernbedienung und wähle dann die App.</string>
+    <string name="ab_on">Aktiv: Die Tasten unten öffnen ihre App.</string>
+    <string name="ab_off">Noch nicht aktiv: Schalte „TV IR Control: App-Tasten“ in den Bedienungshilfen ein.</string>
+    <string name="ab_enable">In den Einstellungen einschalten</string>
+    <string name="ab_settings">Bedienungshilfen</string>
+    <string name="ab_row">Taste %1$s  →  %2$s</string>
+    <string name="ab_n">Nr. %1$d</string>
+    <string name="ab_pick">Taste %1$s: Welche App öffnet sie?</string>
+    <string name="ab_none">Keine</string>
+    <string name="ab_missing">App nicht installiert: %1$s</string>
+    <string name="ks_label">TV IR Control: App-Tasten</string>
+    <string name="ks_desc">Öffnet die gewählte App, wenn du eine App-Taste der Fernbedienung drückst. Reagiert nur auf diese Tasten und kann den Bildschirm nicht lesen.</string>
 </resources>
