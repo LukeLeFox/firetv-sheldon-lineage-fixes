@@ -11,7 +11,7 @@ Fixes for a Fire TV Stick 3rd Gen running LineageOS 18.1:
 | | what | folder | download |
 |---|---|---|---|
 | 1 | the remote **reconnects after a reboot** | [`remote-fix/`](remote-fix/) | [latest](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest) (TWRP zips) |
-| 2 | the remote **controls the TV** (power, volume, mute) over IR, as on FireOS | [`tv-ir/`](tv-ir/) | [latest](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest) (APK) |
+| 2 | the remote **controls the TV** (power, volume, mute) over IR, as on FireOS, and its **app buttons** open the apps you choose | [`tv-ir/`](tv-ir/) | [latest](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest) (APK) |
 | 3 | **adb lockdown**: no adb over the network, only authorized PCs | [`adb-lockdown/`](adb-lockdown/) | [latest](https://github.com/LukeLeFox/firetv-sheldon-lineage-fixes/releases/latest) (TWRP zips) |
 
 ---
@@ -157,6 +157,22 @@ over IR. Those keys no longer reach Android.
 Testing never changes the remote; only saving and clearing do. The app
 follows the system language: English, Italian, German, French and Spanish.
 
+#### App buttons (since 1.2)
+
+The Netflix, Prime Video, Disney+ and Amazon Music buttons do nothing on
+LineageOS. **App buttons**, on the home screen, lets you choose the app each
+one opens:
+
+1. open **App buttons** and turn on **TV IR Control: app buttons** in the
+   accessibility settings, which the screen opens for you;
+2. go back, press an app button on the remote and pick the app.
+
+It uses an accessibility service because that is how Android lets an app
+receive these keys while another app is open. The service only acts on keys
+that Android does not know, and does not ask for access to the screen's
+content. It runs in its own process, which used 5 to 7 MB at rest. A long press
+cannot be told from a short one: the remote sends press and release together.
+
 #### Database
 
 The app ships with **387 TV codes from 118 brands**, taken from the `TVs`
@@ -221,6 +237,10 @@ No Gradle: `aapt`, `javac`, D8 (from `r8.jar`), `zipalign` and `apksigner`.
 
 Fire TV Stick 3rd Gen (sheldonp), LineageOS 18.1-20220925, Amazon remote P4C6EN,
 LG 22LD358-ZA TV: test, save, then Power, Volume and Mute from the remote.
+
+**Version 1.2** was tested only on **LineageOS 22.2**, on the same device: it
+was installed over 1.1 and kept the TV profile, and the four app buttons work,
+also after a reboot. It has not been tried on LineageOS 18.1.
 
 ### 3. adb lockdown
 
@@ -429,6 +449,23 @@ Le prove non modificano mai il telecomando; solo il salvataggio e la pulizia.
 L'app segue la lingua di sistema: inglese, italiano, tedesco, francese e
 spagnolo.
 
+#### Tasti rapidi (dalla 1.2)
+
+I tasti Netflix, Prime Video, Disney+ e Amazon Music non fanno nulla su
+LineageOS. **Tasti rapidi**, nella home, permette di scegliere l'app che apre
+ognuno:
+
+1. apri **Tasti rapidi** e accendi **TV IR Control: tasti rapidi** nelle
+   impostazioni di accessibilità, che la schermata apre per te;
+2. torna indietro, premi un tasto rapido del telecomando e scegli l'app.
+
+Usa un servizio di accessibilità perché è il modo in cui Android permette a
+un'app di ricevere questi tasti mentre ne è aperta un'altra. Il servizio agisce
+solo sui tasti che Android non conosce e non chiede l'accesso al contenuto
+dello schermo. Gira in un processo a parte, che a riposo ha usato da 5 a 7 MB.
+La pressione lunga non si distingue da quella breve: il telecomando manda
+pressione e rilascio insieme.
+
 #### Database
 
 L'app contiene **387 codici TV di 118 marche**, presi dalla cartella `TVs` di
@@ -497,6 +534,11 @@ Niente Gradle: `aapt`, `javac`, D8 (da `r8.jar`), `zipalign` e `apksigner`.
 Fire TV Stick 3rd Gen (sheldonp), LineageOS 18.1-20220925, telecomando Amazon
 P4C6EN, TV LG 22LD358-ZA: prova, salvataggio, poi Power, Volume e Muto dal
 telecomando.
+
+La **versione 1.2** è stata provata solo su **LineageOS 22.2**, sullo stesso
+dispositivo: installata sopra la 1.1 ha mantenuto il profilo TV, e i quattro
+tasti rapidi funzionano, anche dopo un riavvio. Non è stata provata su
+LineageOS 18.1.
 
 ### 3. Blocco di adb
 

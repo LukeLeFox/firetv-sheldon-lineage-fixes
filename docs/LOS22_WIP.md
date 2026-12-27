@@ -1,15 +1,17 @@
 # [WIP] LineageOS 22.2 (Android 15) for Fire TV Stick 3rd Gen / Lite (sheldonp / sheldon)
 
-**A debug pre-release is available for testers:** [download, requirements and warnings](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/releases/tag/debug-22.2-20261224), the first with SELinux enforcing. The port now has [its own repository](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2), with sources, build steps, known issues and installation guide. **That repository is the up-to-date reference**; this page is an overview.
+**A debug pre-release is available for testers:** [download, requirements and warnings](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/releases/tag/debug-22.2-20261227), dated 2026-12-27. The port now has [its own repository](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2), with sources, build steps, known issues and installation guide. **That repository is the up-to-date reference**; this page is an overview.
 
 The build is meant for people who can recover from a device that does not boot. Testers with a **Fire TV Stick Lite (sheldon)** are especially welcome: there is only one tester so far ([1](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1), [2](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/2)).
+
+> **On the 2026-12-23 or 2026-12-24 build, never turn on "update recovery"** (first setup, or the Updater app). It would overwrite TWRP with a recovery that lacks the amonet microloader. The 2026-12-27 build removes the option. Installing it **needs a data wipe**, because the signing keys have changed.
 
 ## Please read first
 
 - **Tested on one device only:** my own Fire TV Stick 3rd Gen (**sheldonp**), with my own remote, on my own TV and Wi-Fi, at home.
 - **I have no Lite (sheldon) to test on.** [One user reports](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) that the previous build (2026-12-23, SELinux permissive) boots on it and that the remote works, with slow YouTube playback. The same user sent [a second report](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/2) with SELinux enforcing: the basic functions pass, streaming apps were not tested, and there may have been an unexplained restart. I have not seen the logs and the build date is not confirmed.
 - **Built with AI assistance:** I used **Claude Code** (Anthropic) for much of the porting, debugging and documentation. I flash and test the builds on my device. No other developer has reviewed the code yet, and reviews are welcome.
-- **Development build, not a daily driver:** it is `userdebug` and signed with public test keys. SELinux is enforcing since the 2026-12-24 build, with little use so far. USB debugging is off by default. Don't rely on it for security.
+- **Development build, not a daily driver:** it is `userdebug`. Since the 2026-12-27 build it is signed with private keys instead of the public test keys. SELinux is enforcing since the 2026-12-24 build. USB debugging is off by default. Don't rely on it for security.
 - Unlocking and flashing can **permanently brick** your device. You do it at your own risk.
 - Unofficial project, not affiliated with or endorsed by LineageOS, Amazon or Anthropic.
 
@@ -20,22 +22,23 @@ Checked across several development builds; not every item has been repeated on t
 - Boot, setup, Wi-Fi, sound during video playback
 - Amazon remote over Bluetooth: pairing, and reconnecting after a reboot without pairing again
 - Hardware video decoding: H.264 and VP9 at 1080p
-- Netflix (1 h 55 min), Disney+ (78 minutes) and SmartTube (1 hour), with SELinux enforcing and root ADB off
-- YouTube and Prime Video, in shorter tests, root ADB off
-- TV standby (42 minutes) and wake-up
+- Netflix (1 h 55 min), Disney+ (78 minutes), SmartTube (1 hour) and Prime Video (1 hour), with SELinux enforcing and root ADB off
+- YouTube, in shorter tests, root ADB off
+- TV standby (18 hours) and wake-up
+- Google apps, optional and not included: [what I tested](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/blob/main/docs/GAPPS.md)
 - zram and the preinstalled system code optimisations
 
 ## Known issues
 
 - **Possible kernel panic in the Wi-Fi driver.** If the access point rejected the first connection attempt, the device could reboot about 40 seconds after boot. Seen twice. The pre-release includes a fix, but it is **not proven**: the situation has not come up again since. An earlier version of this page said that no build would be shared before this was fixed; the pre-release is shared with this limit stated.
-- `wpa_supplicant` crashes when Wi-Fi is turned off and during shutdown, with no visible effect so far.
+- `wpa_supplicant` crashed when Wi-Fi was turned off and during shutdown. Worked around in the 2026-12-27 build.
 - **Netflix and Disney+ refuse to play while root ADB is active.** Turning root off fixes it here; plain USB debugging is fine.
 - SELinux enforcing is new, and a feature nobody has tried may be blocked. [Details and limits](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/blob/main/docs/SELINUX.md).
 - The video codec service crashed once at boot and restarted by itself.
 - Slow, laggy YouTube playback, and a bootloop with Magisk 31.1 (30.7 works), both [reported by one user](https://github.com/LukeLeFox/firetv-sheldon-lineage-22.2/issues/1) on a Lite with the previous build. Not investigated yet.
 - The hardened memory allocator (Scudo) is replaced by jemalloc, to work with the old vendor libraries.
 - The 4.4 kernel lacks features that Android 15 expects, and reports a newer version to part of the system so that networking can start.
-- Not tested by me: HDMI-CEC apart from standby, long Prime Video sessions, a night in standby, days of uptime, other Bluetooth devices, Magisk.
+- Not tested by me: HDMI-CEC apart from standby, days of uptime, other Bluetooth devices, Magisk.
 
 ## Looking for testers
 
@@ -101,4 +104,4 @@ If I missed or misattributed anything, tell me and I will correct it.
 1. Confirm the Wi-Fi fix, and collect more reports from the Lite.
 2. Longer stability tests.
 3. Confirm SELinux enforcing in long-term use.
-4. Builds signed with private keys.
+4. Fix a SELinux denial that slows down Android's key service after boot.
