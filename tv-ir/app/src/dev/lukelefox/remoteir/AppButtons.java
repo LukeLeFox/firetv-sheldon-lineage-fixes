@@ -1,5 +1,6 @@
 package dev.lukelefox.remoteir;
 
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -57,7 +58,28 @@ final class AppButtons {
     }
 
     private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences("appbuttons", Context.MODE_PRIVATE);
+        // the service reads them from another process: MULTI_PROCESS reloads a changed file
+        return c.getSharedPreferences("appbuttons", Context.MODE_MULTI_PROCESS);
+    }
+
+    static void setLearning(Context c, boolean on) {
+        if (prefs(c).getBoolean("learning", false) != on) prefs(c).edit().putBoolean("learning", on).commit();
+    }
+
+    /**
+     * True while the app buttons screen is open: buttons go to that screen instead.
+     * The UI process must really be in the foreground, in case it died with the flag on.
+     */
+    static boolean learning(Context c) {
+        if (!prefs(c).getBoolean("learning", false)) return false;
+        ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        List<ActivityManager.RunningAppProcessInfo> l = am.getRunningAppProcesses();
+        if (l != null) for (ActivityManager.RunningAppProcessInfo p : l) {
+            if (p.processName.equals(c.getPackageName())) {
+                return p.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
+            }
+        }
+        return false;
     }
 
     static String target(Context c, int scanCode) {

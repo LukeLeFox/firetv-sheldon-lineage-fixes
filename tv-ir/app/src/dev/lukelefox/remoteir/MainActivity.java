@@ -116,14 +116,14 @@ public class MainActivity extends Activity implements Remote.Listener {
     @Override
     protected void onResume() {
         super.onResume();
-        KeyService.learning = screen == BUTTONS;
+        AppButtons.setLearning(this, screen == BUTTONS);
         if (screen == BUTTONS) showButtons(); // back from the settings
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        KeyService.learning = false;
+        AppButtons.setLearning(this, false);
     }
 
     @Override
@@ -541,7 +541,7 @@ public class MainActivity extends Activity implements Remote.Listener {
 
     private void showButtons() {
         newScreen(BUTTONS);
-        KeyService.learning = true;
+        AppButtons.setLearning(this, true);
         LinearLayout col = column();
         TextView h = text(20, TEXT);
         h.setText(R.string.ab_press);
@@ -598,7 +598,9 @@ public class MainActivity extends Activity implements Remote.Listener {
 
     private void openAccessibility() {
         try {
-            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            // own task, or reopening this app later would show the settings
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (ActivityNotFoundException e) {
             result(getString(R.string.failed, e.getMessage()), BAD);
         }
@@ -852,7 +854,7 @@ public class MainActivity extends Activity implements Remote.Listener {
     /** Called first by every screen builder: forgets the views of the old screen. */
     private void newScreen(int s) {
         screen = s;
-        KeyService.learning = false;
+        AppButtons.setLearning(this, false);
         afterJob = null;
         gWaiting = gSaving = gPendingSend = gPendingSave = gSaveFailed = gPowerStep = false;
         activeName = result = title = keys = dbInfo = question = null;

@@ -10,17 +10,15 @@ import android.widget.Toast;
  * Opens the chosen app when one of the app buttons of the remote is pressed.
  * It only looks at those buttons: every other key goes on untouched, it asks for
  * no accessibility events and it cannot read the screen.
+ * It stays in memory all the time, so it has its own small process (:keys) without the UI.
  */
 public class KeyService extends AccessibilityService {
 
-    /** True while the app buttons screen is open: buttons go to that screen instead. */
-    static volatile boolean learning;
-
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
-        if (learning || !AppButtons.isAppButton(e)) return false;
+        if (!AppButtons.isAppButton(e)) return false;
         String pkg = AppButtons.target(this, e.getScanCode());
-        if (pkg == null) return false;
+        if (pkg == null || AppButtons.learning(this)) return false;
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) open(pkg);
         return true;
     }
