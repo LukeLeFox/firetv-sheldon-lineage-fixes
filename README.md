@@ -244,6 +244,9 @@ LG 22LD358-ZA TV: test, save, then Power, Volume and Mute from the remote.
 was installed over 1.1 and kept the TV profile, and the four app buttons work,
 also after a reboot. It has not been tried on LineageOS 18.1.
 
+**Version 1.3** (pre-release) has only been checked with tests on a PC, not yet
+on a Fire TV or with a remote that does not confirm the test.
+
 ### 3. adb lockdown
 
 The ROM (lineage-18.1-20220925-UNOFFICIAL-sheldon) opens **adb over the
@@ -543,6 +546,9 @@ La **versione 1.2** è stata provata solo su **LineageOS 22.2**, sullo stesso
 dispositivo: installata sopra la 1.1 ha mantenuto il profilo TV, e i quattro
 tasti rapidi funzionano, anche dopo un riavvio. Non è stata provata su
 LineageOS 18.1.
+
+La **versione 1.3** (pre-release) è stata controllata solo con test sul PC, non
+ancora su una Fire TV né con un telecomando che non conferma la prova.
 
 ### 3. Blocco di adb
 
