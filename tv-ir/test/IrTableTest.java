@@ -33,7 +33,15 @@ public class IrTableTest {
         System.out.println("length=" + mine.length + " sha256=" + sha + (ok ? " OK" : " MISMATCH"));
         UUID id = UUID.fromString("5f61e7bf-7bc7-5d3f-9abd-727ba38409b5");
         System.out.printf("announce=%s%nactivate=%s%n", hex(IrTable.announce(id, mine.length)), hex(IrTable.activate(id)));
-        if (!ok) System.exit(1);
+        byte[] none = {}, done = {2}, other = {3};
+        boolean blast = IrTable.blastResult(none, false) == IrTable.BLAST_WAIT
+                && IrTable.blastResult(other, false) == IrTable.BLAST_WAIT
+                && IrTable.blastResult(done, false) == IrTable.BLAST_CONFIRMED
+                && IrTable.blastResult(done, true) == IrTable.BLAST_CONFIRMED
+                && IrTable.blastResult(none, true) == IrTable.BLAST_UNCONFIRMED
+                && IrTable.blastResult(other, true) == IrTable.BLAST_FAILED;
+        System.out.println("blast results " + (blast ? "OK" : "MISMATCH"));
+        if (!ok || !blast) System.exit(1);
     }
     static String hex(byte[] b) { StringBuilder sb = new StringBuilder(); for (byte x : b) sb.append(String.format("%02x", x)); return sb.toString(); }
 }

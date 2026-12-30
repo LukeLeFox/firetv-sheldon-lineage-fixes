@@ -203,7 +203,9 @@ The remote's keymap service has three characteristics: `CONTROL` (`…1502`),
   in 200-byte chunks, read `MAPPING` (`02` = accepted), then
   `CONTROL ← 01 <uuid> 00` to make it the active table.
 - **Test**: the same announcement with a random uuid, one row on `BLAST`,
-  `CONTROL ← 05`, then read `BLAST` until it returns `02`.
+  `CONTROL ← 05`, then read `BLAST` until it returns `02`. Some third-party
+  remotes only return an empty value: since 1.3 the app asks whether the TV
+  reacted anyway, instead of stopping with "no answer".
 - Reading `CONTROL` returns `8n` followed by the uuids of the `n` tables the
   remote keeps, the active one first (`00` if none).
 - **Clear**: the remote refuses a table with no rows (status `03`), so the app
@@ -497,7 +499,9 @@ Il servizio keymap del telecomando ha tre caratteristiche: `CONTROL`
   `MAPPING` a blocchi da 200 byte, lettura di `MAPPING` (`02` = accettata),
   poi `CONTROL ← 01 <uuid> 00` per renderla la tabella attiva.
 - **Prova**: lo stesso annuncio con un uuid casuale, una riga su `BLAST`,
-  `CONTROL ← 05`, poi letture di `BLAST` finché risponde `02`.
+  `CONTROL ← 05`, poi letture di `BLAST` finché risponde `02`. Alcuni
+  telecomandi di terze parti danno solo una risposta vuota: dalla 1.3 l'app
+  chiede comunque se la TV ha reagito, invece di fermarsi con "no answer".
 - Leggere `CONTROL` restituisce `8n` seguito dagli uuid delle `n` tabelle che
   il telecomando conserva, prima quella attiva (`00` se non ce ne sono).
 - **Pulizia**: il telecomando rifiuta una tabella senza righe (stato `03`),

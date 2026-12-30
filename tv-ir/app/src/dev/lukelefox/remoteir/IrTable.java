@@ -135,6 +135,18 @@ public final class IrTable {
         return b.array();
     }
 
+    public static final int BLAST_WAIT = 0, BLAST_CONFIRMED = 1, BLAST_UNCONFIRMED = 2, BLAST_FAILED = 3;
+
+    /**
+     * Meaning of one read of BLAST after a test signal; {@code last}: no more reads will follow.
+     * Some third-party remotes always return an empty value, even if everything else works.
+     */
+    public static int blastResult(byte[] v, boolean last) {
+        if (v.length > 0 && v[0] == 0x02) return BLAST_CONFIRMED;
+        if (!last) return BLAST_WAIT;
+        return v.length == 0 ? BLAST_UNCONFIRMED : BLAST_FAILED;
+    }
+
     /** CONTROL command that makes table {@code id} the active one. */
     public static byte[] activate(UUID id) {
         ByteBuffer b = ByteBuffer.allocate(18);

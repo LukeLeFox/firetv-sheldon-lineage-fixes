@@ -371,12 +371,19 @@ public final class Remote {
 
     private void pollBlast() {
         pendingRead = v -> {
-            if (v.length > 0 && v[0] == 0x02) {
-                finish(true, jobName);
-            } else if (++polls < 25) {
-                main.postDelayed(this::pollBlast, 120);
-            } else {
-                fail("no answer");
+            switch (IrTable.blastResult(v, ++polls >= 25)) {
+                case IrTable.BLAST_WAIT:
+                    main.postDelayed(this::pollBlast, 120);
+                    break;
+                case IrTable.BLAST_CONFIRMED:
+                    finish(true, jobName);
+                    break;
+                case IrTable.BLAST_UNCONFIRMED:
+                    // the user is asked whether the TV reacted, so this is not an error
+                    finish(true, jobName + ": sent, not confirmed by the remote");
+                    break;
+                default:
+                    fail("no answer (" + v[0] + ")");
             }
         };
         armTimeout();
